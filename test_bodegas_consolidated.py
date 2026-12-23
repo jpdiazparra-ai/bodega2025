@@ -8,7 +8,7 @@ from bodegas_interactive import build_presentation
 
 
 class ConsolidatedTests(unittest.TestCase):
-    def workbook(self):
+    def workbook(self, assigned_header=False):
         def raw(columns,rows):
             return pd.DataFrame([[None]*len(columns),columns,*rows])
         date=pd.Timestamp('2024-01-04');future=pd.Timestamp('2027-01-04')
@@ -18,7 +18,7 @@ class ConsolidatedTests(unittest.TestCase):
             'Ingresos':raw(['Fecha','Bodega','Arrendatario','Abono CLP','Ref. transferencia','Fecha'],[[date,'E-1','Cliente',-10,'R1',pd.Timestamp('1999-01-01')],[future,'E-1','Cliente',0,'R2',None],[None]*6]),
             'Egresos':raw(['ID','Período','Vencimiento','Bodega','Responsable / concepto','Categoría','Monto CLP','Saldo'],[['E1',date,date,'E-1','Reverso','Otro',-20,0],['E2',future,future,'E-1','Plan','Otro',80,80]]),
             'Pagos':raw(['ID movimiento','Fecha','ID origen','Pago CLP','Ref. transferencia','Responsable','Bodega'],[['P1',date,'E1',-20,'RP1','Reverso','E-1'],['P2',future,'E2',0,'RP2','Plan','E-1']]),
-            'Resumen':raw(['Bodega','Arrendatario','Sin pagar inicial','Abonos','Aplicado','Pendiente','A favor'],[['E-1','Cliente',60,61,58,2,3]])}
+            'Resumen':raw(['Bodega','Arrendatario','Sin pagar inicial','Abonos asignados' if assigned_header else 'Abonos','Aplicado','Pendiente','A favor'],[['E-1','Cliente',60,61,58,2,3]])}
         class Book:
             sheet_names=list(self.sheets)
             def __enter__(self):return self
@@ -32,6 +32,11 @@ class ConsolidatedTests(unittest.TestCase):
         self.assertEqual(len(tables['Ingresos']),2)
         self.assertEqual(tables['caja'].iloc[0]['Fecha'].year,2024)
         self.assertTrue(tables['_consolidated'])
+
+    def test_assigned_abonos_header_keeps_published_balances(self):
+        tables=self.workbook(assigned_header=True)
+        self.assertEqual(tables['Conciliación'].iloc[0]['Abonos'],61)
+        self.assertEqual(analyze(tables,2024)['receivables'],2)
 
     def test_negative_reversals_keep_signed_effect(self):
         summary=monthly_summary(self.workbook(),2024)

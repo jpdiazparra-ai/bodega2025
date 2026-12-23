@@ -58,7 +58,7 @@ def parse_consolidated(content):
         if not set(tables['Pagos']['ID origen']).issubset(set(tables['Egresos']['ID'])):
             raise ValueError('Hay pagos sin obligación asociada en Egresos.')
         raw_summary=pd.read_excel(book,'Resumen',header=None)
-        reconciliation=read_table(raw_summary,['Bodega','Arrendatario','Sin pagar inicial','Abonos','Aplicado','Pendiente','A favor'])
+        reconciliation=read_table(raw_summary.replace({'Abonos asignados':'Abonos'}),['Bodega','Arrendatario','Sin pagar inicial','Abonos','Aplicado','Pendiente','A favor'])
         reconciliation=reconciliation.loc[reconciliation['Bodega'].astype(str).str.match(r'^E-\d+$') & reconciliation['Arrendatario'].notna()].copy()
         # El bloque termina con Total; los bloques posteriores no son conciliación.
         reconciliation=reconciliation.loc[reconciliation['Sin pagar inicial'].map(lambda v:isinstance(v,(int,float)))].copy()

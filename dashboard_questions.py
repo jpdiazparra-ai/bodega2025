@@ -122,7 +122,7 @@ def board_model(data,tables,space=None):
     else:
         missing(15,'No hay ingresos identificados por arrendatario en espacios arrendables.','Cargos y arrendatario identificado para E-1 a E-7.')
         missing(16,'No hay un principal arrendatario identificable en esta selección.','Ingresos y contratos por arrendatario.')
-    add(17,f"El saldo por cobrar publicado es {money(data['receivables'])}; incluye vencido y cargos futuros de los filtros.",method='Suma de Por cobrar positivo. Los abonos aplicados ya están incluidos y no se descuentan nuevamente.')
+    add(17,f"La deuda con vencimiento hasta el corte es {money(float(balance.where(dates.le(cutoff),0).sum()))}. Separadamente, hay {money(float(balance.where(dates.gt(cutoff),0).sum()))} de cargos futuros publicados.",method='Saldos positivos publicados, separados por vencimiento respecto del corte. Los abonos aplicados ya están incluidos; no se descuentan nuevamente ni se confunde presupuesto futuro con deuda exigible.')
     future=float(balance.where(~due,0).sum())
     add(18,f"Vencido: {money(data['overdue_in'])}. Por vencer, incluidos vencimientos de hoy: {money(future)}.",method=f'Fotografía vigente clasificada al {cutoff:%d-%m-%Y}; no reconstruye saldos de una fecha pasada.',table=aging)
     fourth=debt.loc[due & dates.dt.day.eq(4) & balance.gt(0),['Vence','Bodega','Arrendatario','Por cobrar','Días de atraso']].sort_values('Vence')

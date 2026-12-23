@@ -86,6 +86,23 @@ def analyze(tables, year, months=None, space=None, reference=None):
         reconciliation=reconciliation)
 
 
+def receivable_view(charges, cutoff, include_future=False):
+    """Saldo publicado; separar exigible de futuro sin volver a aplicar abonos."""
+    frame=charges.copy()
+    if not include_future:
+        frame=frame.loc[pd.to_datetime(frame['Vence']).le(pd.Timestamp(cutoff).normalize())].copy()
+    return frame
+
+
+def debtor_summary(charges, cutoff, show_zero=False):
+    frame=charges.copy()
+    frame['Saldo pendiente']=frame['Por cobrar'].clip(lower=0)
+    frame['Vencido']=frame['Saldo pendiente'].where(pd.to_datetime(frame['Vence']).lt(pd.Timestamp(cutoff).normalize()),0)
+    result=frame.groupby(['Arrendatario','Bodega'],as_index=False)[['Saldo pendiente','Vencido']].sum()
+    if not show_zero:result=result.loc[result['Saldo pendiente'].gt(0)]
+    return result.sort_values(['Vencido','Saldo pendiente'],ascending=False).reset_index(drop=True)
+
+
 def scenario(monthly, collection=1.0, cost_change=0.0, opening=0.0):
     model = monthly[['Mes', 'Ingreso previsto', 'Gasto previsto']].copy()
     future = monthly.get('Origen', pd.Series('Presupuesto 2027+', index=monthly.index)).ne('Histórico')
@@ -229,7 +246,7 @@ def render_dashboard(tables, history=None):
     scope = f'{exercise} · {len(months)} meses por año · {space}'
     assumptions = {'collection':st.session_state.get('d27_collection',100), 'costs':st.session_state.get('d27_costs',0), 'opening':st.session_state.get('d27_opening',0)}
     director_model = board_model(data,tables,None if space=='Todos' else space)
-    presentation = build_presentation(data, scope, assumptions, director_questions=board_export_rows(director_model), view_options={name: st.session_state[name] for name in ['d27_canon_spaces', 'd27_canon_heat_metric', 'd27_canon_heat_year', 'd27_canon_unit_scale', 'd27_canon_monthly_type', 'd27_concentration_mode', 'd27_concentration_tenant'] if name in st.session_state}).encode('utf-8')
+    presentation = build_presentation(data, scope, assumptions, director_questions=board_export_rows(director_model), view_options={name: st.session_state[name] for name in ['d27_canon_spaces', 'd27_canon_heat_metric', 'd27_canon_heat_year', 'd27_canon_unit_scale', 'd27_canon_monthly_type', 'd27_concentration_mode', 'd27_concentration_tenant', 'd27_include_future_receivables'] if name in st.session_state}).encode('utf-8')
     source_label = 'Fuente única · consolidado'
     header(presentation, 'balmaceda_presentacion_' + '_'.join(map(str,selected_years)) + '.html', source_label)
     def wording(text):
@@ -352,20 +369,22 @@ def render_dashboard(tables, history=None):
             ('Cobros registrados', money(data['receipts']), 'Según fecha efectiva en Ingresos'),
             ('Saldo a favor publicado', money(data['selected']['Cargos']['A favor'].sum()), 'Crédito según distribución de la planilla'),
         ])
-        charges = data['selected']['Cargos'].copy()
+        include_future=st.checkbox('Incluir cargos futuros del presupuesto',value=False,key='d27_include_future_receivables')
+        st.caption('La vista predeterminada muestra saldos con vencimiento hasta la fecha de evaluación. Los cargos futuros se consultan activando la opción; no son deuda exigible hoy. Se respetan los años, meses y bodega seleccionados.')
+        charges = receivable_view(data['selected']['Cargos'],data['cutoff'],include_future)
         charges['Días desde vencimiento'] = (data['cutoff'] - pd.to_datetime(charges['Vence'])).dt.days
         charges['Tramo'] = pd.cut(charges['Días desde vencimiento'], [-np.inf,0,30,60,90,np.inf], labels=['Por vencer','1–30 días','31–60 días','61–90 días','Más de 90 días'])
         aging = charges.groupby('Tramo', observed=False)['Por cobrar'].sum()
         l,r = st.columns([1,1.7], gap='large')
         with l:
-            heading('Antigüedad del saldo', 'Una cuenta que vence hoy se considera por vencer.')
+            heading('Antigüedad del saldo', 'Incluye cargos futuros por selección expresa.' if include_future else 'Solo saldos con vencimiento hasta la fecha de evaluación; los de hoy no se consideran vencidos.')
             draw(go.Figure(go.Bar(x=aging.values,y=aging.index.astype(str),orientation='h',marker_color=[TEAL,GOLD,RED,RED,RED])), 'd27_aging')
         with r:
-            heading('Saldo por arrendatario', 'Detalle de cargos, incluido presupuesto futuro.')
-            debtor = charges.groupby(['Bodega','Arrendatario'],as_index=False).agg(Saldo=('Por cobrar','sum'),Vencido=('Por cobrar',lambda s: s.loc[charges.loc[s.index,'Días desde vencimiento'].gt(0)].sum()))
+            heading('Deuda pendiente por arrendatario', 'Saldo publicado al corte; incluye presupuesto futuro solo si se activa la opción.')
             show_zero=st.checkbox('Mostrar arrendatarios con saldo cero',value=False,key='d27_zero_balances')
-            visible_debtor=debtor if show_zero else debtor.loc[debtor['Saldo'].gt(0)|debtor['Vencido'].gt(0)]
-            table(visible_debtor.sort_values(['Vencido','Saldo'],ascending=False),hide_index=True,use_container_width=True)
+            visible_debtor=debtor_summary(charges,data['cutoff'],show_zero)
+            total_row=pd.DataFrame([{'Arrendatario':'Total consolidado','Bodega':'—','Saldo pendiente':visible_debtor['Saldo pendiente'].sum(),'Vencido':visible_debtor['Vencido'].sum()}])
+            table(pd.concat([visible_debtor,total_row],ignore_index=True),hide_index=True,use_container_width=True)
         if data.get('consolidated') and any(yr < 2027 for yr in selected_years):
             with st.expander('Conciliación histórica de abonos · publicada'):
                 reconciled = data['reconciliation']
@@ -373,7 +392,7 @@ def render_dashboard(tables, history=None):
                     reconciled = reconciled.loc[reconciled['Bodega'].eq(space)]
                 st.caption('Conciliación global del histórico hasta diciembre de 2026; se filtra por bodega, sin reasignar abonos entre arrendatarios o años. El detalle de cargos de la selección conserva su saldo publicado.')
                 table(reconciled, hide_index=True, use_container_width=True)
-        heading('Mapa de saldos por mes y arrendatario', 'La intensidad compara importes publicados. Incluye meses futuros; no todo el saldo es vencido.')
+        heading('Mapa de saldos por mes y arrendatario', 'Importes publicados de la vista de cobranza. Los meses futuros se incluyen solo al activar la opción superior.')
         pending=charges.loc[charges['Por cobrar'].gt(0)].copy()
         if not pending.empty:
             pending['Cuenta']=pending['Bodega']+' / '+pending['Arrendatario']
@@ -383,7 +402,7 @@ def render_dashboard(tables, history=None):
                 hovertemplate='%{y}<br>%{x}<br>Saldo: $%{z:,.0f}<extra></extra>',colorbar=dict(title='CLP',thickness=10),xgap=3,ygap=3))
             fig.update_yaxes(automargin=True,tickfont_size=10)
             draw(fig,'d27_receivable_map',max(280,min(560,70+30*len(heat))))
-        heading('Calendario de cargos pendientes')
+        heading('Calendario de cargos pendientes', 'La vista predeterminada excluye cargos con vencimiento posterior al corte.')
         table(charges.loc[charges['Por cobrar'].gt(0),['Mes','Vence','Bodega','Arrendatario',*COMPONENTS,'Por cobrar','Tramo']].sort_values('Vence'),hide_index=True,use_container_width=True)
         if not data['overdue_in']:
             st.caption('No hay saldo vencido a la fecha de evaluación dentro de la selección. Esto no implica que el presupuesto haya sido cobrado.')

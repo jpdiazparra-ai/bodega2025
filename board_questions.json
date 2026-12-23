@@ -1,0 +1,392 @@
+[
+  {
+    "number": 1,
+    "question": "¿Cuánto debíamos cobrar este mes?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 2,
+    "question": "¿Cuánto efectivamente recaudamos?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 3,
+    "question": "¿Cuánto gastamos durante el mes?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 4,
+    "question": "¿Cuánto dinero generó la operación?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 5,
+    "question": "¿Cuánto dinero quedó disponible después de pagar las obligaciones financieras?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 6,
+    "question": "¿Estamos cumpliendo el presupuesto anual?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 7,
+    "question": "¿Cómo estamos respecto al mismo mes del año anterior?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 8,
+    "question": "¿Cuál es el saldo disponible en las cuentas bancarias?",
+    "chapter": "Resumen ejecutivo financiero"
+  },
+  {
+    "number": 9,
+    "question": "¿Cuál es nuestra tasa de ocupación física y económica?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 10,
+    "question": "¿Cuál es el ingreso potencial si todas las bodegas están arrendadas y al día?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 11,
+    "question": "¿Cuál es el canon promedio por metro cuadrado de cada bodega?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 12,
+    "question": "¿Estamos cobrando valores acordes al mercado?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 13,
+    "question": "¿Se aplicaron todos los reajustes contractuales de arriendo?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 14,
+    "question": "¿Qué contratos vencen durante los próximos 90 y 180 días?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 15,
+    "question": "¿Qué porcentaje de nuestros ingresos depende de un mismo arrendatario?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 16,
+    "question": "¿Qué impacto financiero tendría la salida de nuestro principal arrendatario?",
+    "chapter": "Arriendos e ingresos"
+  },
+  {
+    "number": 17,
+    "question": "¿Cuánto nos deben actualmente los arrendatarios?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 18,
+    "question": "¿Cuánto corresponde a deuda vencida y cuánto a obligaciones futuras?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 19,
+    "question": "¿Qué arrendatarios incumplieron el vencimiento del día 04?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 20,
+    "question": "¿Cuántos días de atraso promedio tenemos por arrendatario?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 21,
+    "question": "¿Cuánto recuperamos de la deuda histórica durante el mes?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 22,
+    "question": "¿Qué arrendatarios aumentaron su deuda respecto al mes anterior?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 23,
+    "question": "¿Existen abonos pendientes de asignación o conciliación?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 24,
+    "question": "¿Las garantías disponibles cubren las deudas de cada arrendatario?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 25,
+    "question": "¿Qué monto presenta riesgo de incobrabilidad?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 26,
+    "question": "¿Qué acciones de cobranza se comprometieron y cuáles se ejecutaron?",
+    "chapter": "Cobranza y riesgo"
+  },
+  {
+    "number": 27,
+    "question": "¿Cuáles fueron nuestros cinco principales egresos del mes?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 28,
+    "question": "¿Qué gastos superaron el presupuesto y por qué?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 29,
+    "question": "¿Cuánto gastamos en mantener operativas las bodegas?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 30,
+    "question": "¿Cuál es nuestro costo operacional por metro cuadrado?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 31,
+    "question": "¿Qué porcentaje de los ingresos destinamos a remuneraciones y honorarios?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 32,
+    "question": "¿Qué gastos son recurrentes y cuáles son extraordinarios?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 33,
+    "question": "¿Estamos financiando gastos que deberían asumir los arrendatarios?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 34,
+    "question": "¿Qué contratos con proveedores podemos renegociar?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 35,
+    "question": "¿Cuánto hemos invertido en mantenimiento preventivo y correctivo?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 36,
+    "question": "¿Existen gastos sin respaldo documental o pendientes de regularización?",
+    "chapter": "Gastos y eficiencia"
+  },
+  {
+    "number": 37,
+    "question": "¿Cuánto pagamos a CGE y cuánto cobramos a los arrendatarios?",
+    "chapter": "Gastos comunes y servicios"
+  },
+  {
+    "number": 38,
+    "question": "¿Recuperamos el 100% de los costos eléctricos atribuibles a los arrendatarios?",
+    "chapter": "Gastos comunes y servicios"
+  },
+  {
+    "number": 39,
+    "question": "¿Quién está absorbiendo los cargos por potencia y multas eléctricas?",
+    "chapter": "Gastos comunes y servicios"
+  },
+  {
+    "number": 40,
+    "question": "¿Los gastos comunes cubren los costos reales de administración y aseo?",
+    "chapter": "Gastos comunes y servicios"
+  },
+  {
+    "number": 41,
+    "question": "¿Cuánto dinero estamos subsidiando mensualmente a los arrendatarios?",
+    "chapter": "Gastos comunes y servicios"
+  },
+  {
+    "number": 42,
+    "question": "¿Existen diferencias entre el medidor general y los remarcadores individuales?",
+    "chapter": "Gastos comunes y servicios"
+  },
+  {
+    "number": 43,
+    "question": "¿El cobro de seguridad cubre completamente la factura de Verisure?",
+    "chapter": "Gastos comunes y servicios"
+  },
+  {
+    "number": 44,
+    "question": "¿Cuál es nuestra deuda financiera total actualizada?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 45,
+    "question": "¿Cuánto capital amortizamos durante el mes?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 46,
+    "question": "¿Cuánto pagamos exclusivamente en intereses?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 47,
+    "question": "¿Cuántas cuotas quedan pendientes del leasing?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 48,
+    "question": "¿Cuál es nuestro costo financiero efectivo?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 49,
+    "question": "¿La operación permite cubrir cómodamente el servicio de la deuda?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 50,
+    "question": "¿Estamos utilizando líneas de crédito para financiar gastos corrientes?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 51,
+    "question": "¿Qué obligaciones financieras vencen en los próximos 90 días?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 52,
+    "question": "¿Conviene anticipar cuotas, refinanciar o mantener la deuda actual?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 53,
+    "question": "¿Estamos al día con Tesorería, contribuciones e impuestos?",
+    "chapter": "Endeudamiento y obligaciones"
+  },
+  {
+    "number": 54,
+    "question": "¿Cuál es el resultado operacional neto de las bodegas (NOI)?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 55,
+    "question": "¿Cuál es nuestro margen operacional?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 56,
+    "question": "¿Qué rentabilidad genera cada bodega individualmente?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 57,
+    "question": "¿Cuál es el valor comercial actualizado de los activos?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 58,
+    "question": "¿Cuánto patrimonio hemos construido mediante la amortización de deuda?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 59,
+    "question": "¿Cuál es nuestra rentabilidad sobre el capital invertido?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 60,
+    "question": "¿Cuál es nuestro Cap Rate actual?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 61,
+    "question": "¿Cuánto valdría el negocio si decidiéramos venderlo hoy?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 62,
+    "question": "¿Qué inversiones permitirían incrementar el valor de las propiedades?",
+    "chapter": "Rentabilidad inmobiliaria"
+  },
+  {
+    "number": 63,
+    "question": "¿Cuánto dinero tendremos disponible en 30, 60 y 90 días?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 64,
+    "question": "¿Cuál será el mes de mayor presión financiera?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 65,
+    "question": "¿Cuántos meses podemos operar sin recibir ingresos?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 66,
+    "question": "¿Cuál es nuestro punto de equilibrio mensual?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 67,
+    "question": "¿Cuántas bodegas necesitamos mantener arrendadas para cubrir todos nuestros compromisos?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 68,
+    "question": "¿Qué ocurre si dos arrendatarios dejan de pagar durante tres meses?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 69,
+    "question": "¿Qué ocurre si los costos operacionales aumentan un 15%?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 70,
+    "question": "¿Cuánto capital de trabajo necesitamos mantener permanentemente?",
+    "chapter": "Liquidez y proyección"
+  },
+  {
+    "number": 71,
+    "question": "¿Cuánto dinero podemos distribuir realmente este mes?",
+    "chapter": "Decisiones de los socios"
+  },
+  {
+    "number": 72,
+    "question": "¿Cuánto debemos reservar para impuestos?",
+    "chapter": "Decisiones de los socios"
+  },
+  {
+    "number": 73,
+    "question": "¿Cuánto debemos reservar para futuras reparaciones?",
+    "chapter": "Decisiones de los socios"
+  },
+  {
+    "number": 74,
+    "question": "¿Conviene distribuir utilidades o amortizar deuda?",
+    "chapter": "Decisiones de los socios"
+  },
+  {
+    "number": 75,
+    "question": "¿Cuánto ha recibido acumuladamente cada socio?",
+    "chapter": "Decisiones de los socios"
+  },
+  {
+    "number": 76,
+    "question": "¿Existen préstamos, retiros o cuentas por cobrar a socios?",
+    "chapter": "Decisiones de los socios"
+  },
+  {
+    "number": 77,
+    "question": "¿Qué inversiones están pendientes de aprobación?",
+    "chapter": "Decisiones de los socios"
+  },
+  {
+    "number": 78,
+    "question": "¿Qué rentabilidad adicional obtendríamos reinvirtiendo las utilidades?",
+    "chapter": "Decisiones de los socios"
+  }
+]

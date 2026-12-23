@@ -1,4 +1,5 @@
 import streamlit as st
+from bodegas_sources import SOURCE_URL as CSV_2027_URL, load_source, merge_cash
 import streamlit.components.v1 as components
 import pandas as pd
 import plotly.express as px
@@ -40,10 +41,8 @@ LOGO_URI = data_uri("Logo_balmaceda.png")  # el archivo está en la misma carpet
 HERO_URI = data_uri("IMG_7331.jpeg")
 
 section_options = [
+    "◈ Dashboard 2027",
     "🏠 Overview Ejecutivo",
-    "📈 Flujo Operacional",
-    "⚠️ Riesgo & Cobranza",
-    "🏢 Canon & Contratos",
     "🏗️ Capex",
     "⚡ Consumos Energéticos",
 ]
@@ -53,6 +52,20 @@ section_options = [
 # =======================
 st.markdown("""
 <style>
+/* Anchos fluidos con panel abierto o cerrado. */
+html, body, #root, .stApp, [data-testid="stAppViewContainer"] {min-width:0;max-width:100%;box-sizing:border-box;overflow-x:hidden!important}
+body {--bodegas-panel-space:189px}
+body.bodegas-sidebar-collapsed {--bodegas-panel-space:0px}
+[data-testid="stAppViewContainer"] {width:100%;overflow-x:clip}
+section.main, main[data-testid="stMain"] {flex:none!important;min-width:0!important;width:calc(100% - var(--bodegas-panel-space))!important;max-width:calc(100% - var(--bodegas-panel-space))!important;margin-left:var(--bodegas-panel-space)!important;overflow-x:hidden!important;box-sizing:border-box!important}
+section.main > div, [data-testid="stMainBlockContainer"], .block-container {width:100%!important;min-width:0!important;box-sizing:border-box!important}
+.block-container {max-width:min(100%,1680px)!important;margin-left:auto!important;margin-right:auto!important}
+[data-testid="stVerticalBlock"], [data-testid="stHorizontalBlock"], [data-testid="column"], [data-testid="stColumn"], [data-testid="element-container"], [data-testid="stElementContainer"] {min-width:0!important;max-width:100%!important;box-sizing:border-box}
+[data-testid="stPlotlyChart"], [data-testid="stDataFrame"], [data-testid="stArrowVegaLiteChart"] {min-width:0!important;max-width:100%!important}
+section[data-testid="stSidebar"], aside[data-testid="stSidebar"] {position:fixed!important;left:0!important;top:0!important;bottom:0!important;height:100dvh!important;box-sizing:border-box!important;flex:none!important}
+body.bodegas-sidebar-collapsed section[data-testid="stSidebar"], body.bodegas-sidebar-collapsed aside[data-testid="stSidebar"] {flex-basis:0!important}
+[data-testid="stSidebarCollapsedControl"], [data-testid="collapsedControl"], [data-testid="stSidebarCollapseButton"] {display:none!important}
+
 /* Quitar espacio superior global */
 main {
     padding-top: 0rem !important;
@@ -124,10 +137,10 @@ div[data-testid="stIFrame"]:has(iframe[title="flujo-selector-scroll"]) {
 }
 section[data-testid="stSidebar"],
 aside[data-testid="stSidebar"] {
-    width: 252px !important;
-    min-width: 252px !important;
-    max-width: 252px !important;
-    background: linear-gradient(180deg, #031B34 0%, #021326 100%) !important;
+    width: 189px !important;
+    min-width: 189px !important;
+    max-width: 189px !important;
+    background: #191b1f !important;
     border-right: 1px solid rgba(148, 163, 184, 0.10);
     transition: margin-left 160ms ease, width 160ms ease, min-width 160ms ease, opacity 120ms ease;
     z-index: 999;
@@ -156,7 +169,7 @@ body.bodegas-sidebar-collapsed aside[data-testid="stSidebar"] > div {
     display: none !important;
 }
 body.bodegas-sidebar-collapsed .block-container {
-    max-width: none !important;
+    max-width: min(100%, 1680px) !important;
     padding-left: 1.15rem !important;
     padding-right: 1.15rem !important;
 }
@@ -173,11 +186,11 @@ body.bodegas-sidebar-collapsed [data-testid="stAppViewContainer"] {
     border-radius: 10px;
     border: 1px solid rgba(203,213,225,0.9);
     background: #ffffff;
-    color: #0f2d52;
+    color: #292c32;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 10px 28px rgba(15,23,42,0.16);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.06);
     cursor: pointer;
     font-size: 18px;
     line-height: 1;
@@ -185,14 +198,14 @@ body.bodegas-sidebar-collapsed [data-testid="stAppViewContainer"] {
 }
 .bodegas-sidebar-toggle:hover {
     background: #f8fafc;
-    border-color: #93c5fd;
+    border-color: #b7bbc2;
 }
 body:not(.bodegas-sidebar-collapsed) .bodegas-sidebar-toggle {
-    left: 202px;
+    left: 139px;
 }
 @media (max-width: 900px) {
     body:not(.bodegas-sidebar-collapsed) .bodegas-sidebar-toggle {
-        left: 202px;
+        left: 139px;
     }
 }
 section[data-testid="stSidebar"] > div {
@@ -230,7 +243,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
 .sidebar-brand-title {
     font-size: 14px;
     line-height: 1.05;
-    font-weight: 900;
+    font-weight: 650;
     letter-spacing: 0.02em;
     color: #ffffff;
     text-transform: uppercase;
@@ -238,7 +251,7 @@ section[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] {
 .sidebar-brand-sub {
     margin-top: 3px;
     font-size: 11px;
-    color: rgba(226,232,240,0.72);
+    color: #8e949f;
     font-weight: 600;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"][aria-label="Sección"] {
@@ -257,24 +270,24 @@ section[data-testid="stSidebar"] div[role="radiogroup"][aria-label="Sección"] >
     align-items: center !important;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"][aria-label="Sección"] > label:hover {
-    background: #0F2E57;
+    background: #292c32;
     border-color: rgba(255,255,255,0.08);
-    transform: translateX(2px);
+    transform: none;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"][aria-label="Sección"] > label:has(input:checked) {
-    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+    background: #e5e7eb;
     border-color: rgba(255,255,255,0.08);
-    box-shadow: 0 8px 24px rgba(37,99,235,0.28);
-    transform: translateX(2px);
+    box-shadow: none;
+    transform: none;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"][aria-label="Sección"] > label > div:last-child {
-    color: #dbeafe;
+    color: #bfc3cb;
     font-size: 13px;
     line-height: 1.25;
-    font-weight: 780;
+    font-weight: 550;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"][aria-label="Sección"] > label:has(input:checked) > div:last-child {
-    color: #ffffff;
+    color: #16181c;
 }
 section[data-testid="stSidebar"] div[role="radiogroup"][aria-label="Sección"] input {
     display: none;
@@ -293,27 +306,27 @@ section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] 
     transition: all 0.25s ease !important;
 }
 section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:hover {
-    background: #0F2E57 !important;
+    background: #292c32 !important;
     border-color: rgba(255,255,255,0.08) !important;
-    transform: translateX(2px);
+    transform: none;
 }
 section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {
     display: none !important;
 }
 section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label [data-testid="stMarkdownContainer"] p {
-    color: #dbeafe !important;
+    color: #bfc3cb !important;
     font-size: 13px !important;
     line-height: 1.25 !important;
-    font-weight: 780 !important;
+    font-weight: 550 !important;
 }
 section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {
-    background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%) !important;
+    background: #e5e7eb !important;
     border-color: rgba(255,255,255,0.08) !important;
-    box-shadow: 0 8px 24px rgba(37,99,235,0.28) !important;
-    transform: translateX(2px);
+    box-shadow: none !important;
+    transform: none;
 }
 section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) [data-testid="stMarkdownContainer"] p {
-    color: #ffffff !important;
+    color: #16181c !important;
 }
 section[data-testid="stSidebar"] h2,
 section[data-testid="stSidebar"] h3 {
@@ -326,18 +339,18 @@ section[data-testid="stSidebar"] h3 {
 }
 section[data-testid="stSidebar"] .stButton > button {
     width: 100%;
-    min-height: 54px;
+    min-height: 40px;
     border-radius: 8px;
-    border: 1px solid rgba(147,197,253,0.22);
-    background: rgba(15, 45, 82, 0.78);
+    border: 1px solid #3a3e46;
+    background: #25282e;
     color: #e5edf7;
-    font-size: 13.5px;
+    font-size: 12px;
     line-height: 1.25;
-    font-weight: 800;
+    font-weight: 550;
 }
 section[data-testid="stSidebar"] .stButton > button:hover {
-    border-color: rgba(191,219,254,0.45);
-    background: rgba(30, 64, 175, 0.82);
+    border-color: #636976;
+    background: #30343b;
     color: #ffffff;
 }
 .dashboard-hero {
@@ -436,6 +449,24 @@ section[data-testid="stSidebar"] .stButton > button:hover {
         max-width: calc(100% - 96px);
     }
 }
+
+/* Panel 25% más estrecho; pie estable y contraste accesible. */
+section[data-testid="stSidebar"] .sidebar-brand{gap:7px;padding:6px 0 18px}
+section[data-testid="stSidebar"] .sidebar-brand-logo{flex:0 0 32px;width:32px;height:32px}
+section[data-testid="stSidebar"] .sidebar-brand-logo img{width:25px;height:25px}
+section[data-testid="stSidebar"] .sidebar-brand-title{font-size:12px;letter-spacing:0}
+section[data-testid="stSidebar"] .sidebar-brand-sub{font-size:10px}
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label{padding:7px 8px!important}
+section[data-testid="stSidebar"] [data-testid="stRadio"] div[role="radiogroup"] > label [data-testid="stMarkdownContainer"] p{font-size:12px!important}
+section[data-testid="stSidebar"] [data-testid="stSidebarUserContent"]{padding-bottom:110px!important;padding-left:3px!important;padding-right:3px!important}
+section[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"]:has(.sidebar-footer-anchor):not(:has([data-testid="stVerticalBlockBorderWrapper"] .sidebar-footer-anchor)){
+ position:fixed!important;left:14px;bottom:18px;width:161px!important;max-width:161px!important;z-index:1000;background:#191b1f;border-top:1px solid #343840;padding-top:12px}
+.sidebar-footer-anchor{font-size:9px;letter-spacing:.1em;color:#969da9;margin-bottom:0}
+section[data-testid="stSidebar"] [data-testid="stButton"] button{background:#30343b!important;border:1px solid #505763!important;color:#f6f7fa!important;min-height:37px!important;padding:7px 8px!important}
+section[data-testid="stSidebar"] [data-testid="stButton"] button p,section[data-testid="stSidebar"] [data-testid="stButton"] button span{color:#f6f7fa!important;font-size:12px!important}
+section[data-testid="stSidebar"] [data-testid="stButton"] button:hover{background:#414752!important;border-color:#838e9d!important}
+@media(max-height:560px){section[data-testid="stSidebar"] [data-testid="stVerticalBlockBorderWrapper"]:has(.sidebar-footer-anchor):not(:has([data-testid="stVerticalBlockBorderWrapper"] .sidebar-footer-anchor)){position:relative!important;left:auto;bottom:auto;margin-top:20px}}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -462,13 +493,13 @@ components.html(
             } catch (err) {}
             const sidebar = doc.querySelector('section[data-testid="stSidebar"], aside[data-testid="stSidebar"]');
             if (sidebar && !value) {
-                sidebar.style.background = "linear-gradient(180deg, #031B34 0%, #021326 100%)";
+                sidebar.style.background = "#191b1f";
                 sidebar.style.visibility = "visible";
                 sidebar.style.opacity = "1";
                 sidebar.style.transform = "translateX(0)";
-                sidebar.style.width = "252px";
-                sidebar.style.minWidth = "252px";
-                sidebar.style.maxWidth = "252px";
+                sidebar.style.width = "189px";
+                sidebar.style.minWidth = "189px";
+                sidebar.style.maxWidth = "189px";
             }
             const btn = doc.getElementById("bodegas-sidebar-toggle");
             if (btn) {
@@ -494,6 +525,25 @@ components.html(
             setCollapsed(!doc.body.classList.contains("bodegas-sidebar-collapsed"));
         };
         setCollapsed(collapsed());
+        // Los gráficos deben recalcularse cuando cambia el espacio del contenido,
+        // incluso si el navegador no ha cambiado su ancho exterior.
+        if (win.__bodegasWidthObserver) win.__bodegasWidthObserver.disconnect();
+        let lastWidth = -1;
+        const main = doc.querySelector('section.main, main[data-testid="stMain"]');
+        if (main && win.ResizeObserver) {
+            win.__bodegasWidthObserver = new win.ResizeObserver(function () {
+                const width = Math.round(main.getBoundingClientRect().width);
+                if (width === lastWidth) return;
+                lastWidth = width;
+                win.requestAnimationFrame(function () {
+                    main.scrollLeft = 0;
+                    doc.documentElement.scrollLeft = 0;
+                    doc.body.scrollLeft = 0;
+                    win.dispatchEvent(new Event("resize"));
+                });
+            });
+            win.__bodegasWidthObserver.observe(main);
+        }
     })();
     </script>
     """,
@@ -671,11 +721,14 @@ st.sidebar.markdown(
 active_section = st.sidebar.radio(
     "Sección",
     options=section_options,
+    index=section_options.index("◈ Dashboard 2027") if st.query_params.get("vista") == "2027" else 0,
     label_visibility="collapsed",
+    format_func=lambda value: value.split(" ", 1)[-1],
 )
-st.sidebar.markdown('<div class="sidebar-bottom-spacer"></div>', unsafe_allow_html=True)
-st.sidebar.header("⚙️ Controles")
-if st.sidebar.button("🔄 Actualizar datos (limpiar caché)"):
+with st.sidebar.container():
+    st.markdown('<div class="sidebar-footer-anchor">FUENTE CONSOLIDADA</div>', unsafe_allow_html=True)
+    refresh_requested = st.button("↻ Actualizar datos", help="Vuelve a leer la última fuente consolidada del Dashboard 2027.", key="bodegas_refresh", use_container_width=True)
+if refresh_requested:
     st.cache_data.clear()
 
 @st.cache_data
@@ -704,7 +757,65 @@ def load_data(url: str) -> pd.DataFrame:
     df = df.dropna(subset=["Monto", "CC"])
     return df
 
+# Dashboard con histórico y presupuesto, identificados por origen.
+@st.cache_data(ttl=300, show_spinner=False)
+def load_complementary_data(url: str):
+    return load_source(url)
+
+
+# Esta pestaña usa únicamente el documento consolidado, sin leer los CSV anteriores.
+@st.cache_data(ttl=300, show_spinner=False)
+def load_dashboard_consolidated(url: str):
+    from consolidated_sources import load_consolidated
+    return load_consolidated(url)
+
+
+if refresh_requested:
+    from consolidated_sources import SOURCE_URL as DASHBOARD_SOURCE_URL
+    try:
+        with st.spinner("Recargando la última fuente consolidada…"):
+            load_dashboard_consolidated(DASHBOARD_SOURCE_URL)
+        st.sidebar.success("Fuente consolidada actualizada")
+    except Exception as exc:
+        st.sidebar.error(f"No se pudo actualizar la fuente consolidada: {exc}")
+
+
+if active_section == "◈ Dashboard 2027":
+    from bodegas_dashboard2027 import render_dashboard
+    from consolidated_sources import SOURCE_URL as DASHBOARD_SOURCE_URL
+    try:
+        with st.spinner("Actualizando el documento consolidado…"):
+            dashboard_source = load_dashboard_consolidated(DASHBOARD_SOURCE_URL)
+    except Exception as exc:
+        dashboard_source = None
+        st.warning(f"No se pudo leer el documento consolidado: {exc}")
+    render_dashboard(dashboard_source)
+    st.stop()
+
+
+
 df = load_data(CSV_URL)
+
+
+
+
+# El presupuesto se analiza separado; solo los movimientos efectivos se suman
+# al histórico. Nunca se transforma un cargo proyectado en un pago real.
+source_2027 = None
+source_conflicts = pd.DataFrame()
+try:
+    source_2027 = load_complementary_data(CSV_2027_URL)
+    df, source_conflicts = merge_cash(df, source_2027["caja"])
+except Exception as exc:
+    source_2027 = None
+    st.warning(f"No se pudo integrar la fuente complementaria 2027. Se conserva el histórico. Detalle: {exc}")
+
+if source_2027 is not None:
+    st.sidebar.caption("Fuente 2027+ conectada · presupuesto y caja separados")
+    if not source_conflicts.empty:
+        st.warning(f"Hay {len(source_conflicts)} movimientos de la fuente 2027 pendientes de conciliación con el histórico. Revisa la fuente 2027 antes de consolidarlos.")
+        with st.expander("Movimientos pendientes de conciliación"):
+            st.dataframe(source_conflicts, hide_index=True, use_container_width=True)
 
 
 @st.cache_data(show_spinner=False)
@@ -5748,158 +5859,141 @@ if active_section == "⚠️ Riesgo & Cobranza":
         <style>
         .tab-title-row { margin:-61px 0 10px 0; }
         .section-heading-wrap { margin:14px 0 10px 0; }
-        .risk-kpi-card {
-            min-height:74px;
-            border-radius:10px;
-            border:1px solid var(--border);
-            background:linear-gradient(135deg, #ffffff 0%, var(--soft) 100%);
-            padding:9px 10px 8px 10px;
-            margin:0 0 16px 0;
+        .cartera-kpi-grid {
             display:grid;
-            grid-template-columns:30px 1fr;
-            gap:7px;
-            box-shadow:0 8px 18px rgba(15,23,42,0.035);
+            grid-template-columns:repeat(4,minmax(0,1fr));
+            gap:16px;
+            margin:12px 0 24px;
         }
-        .risk-kpi-icon {
-            width:26px;
-            height:26px;
-            border-radius:999px;
+        .cartera-kpi {
+            min-width:0;
             display:flex;
-            align-items:center;
-            justify-content:center;
+            flex-direction:column;
+            gap:18px;
+            padding:22px;
+            border:1px solid #e2e8f0;
+            border-radius:16px;
+            background:linear-gradient(155deg,#ffffff 55%,var(--soft));
+            box-shadow:0 4px 16px rgba(15,23,42,.035);
+        }
+        .cartera-kpi-head { display:flex; align-items:center; gap:12px; }
+        .cartera-kpi-icon {
+            display:grid;
+            place-items:center;
+            flex:0 0 38px;
+            width:38px;
+            height:38px;
+            border-radius:12px;
+            color:var(--accent);
             background:var(--halo);
-            color:var(--accent);
-            font-size:13px;
-            font-weight:950;
         }
-        .risk-kpi-title {
-            color:#0f1f3d;
-            font-size:9.5px;
-            line-height:1.12;
-            font-weight:900;
-            margin-bottom:3px;
-            text-transform:uppercase;
-            letter-spacing:.01em;
-        }
-        .risk-kpi-value {
-            color:var(--accent);
-            font-size:17px;
-            line-height:1.05;
-            font-weight:950;
-            letter-spacing:-0.025em;
-            white-space:nowrap;
-        }
-        .risk-kpi-badge {
-            display:inline-block;
-            margin-top:3px;
-            padding:2px 5px;
-            border-radius:5px;
-            background:var(--badge-bg);
-            color:var(--badge-fg);
-            font-size:8.5px;
-            font-weight:900;
-        }
-        .risk-kpi-note {
-            grid-column:2;
+        .cartera-kpi-icon svg { width:20px; height:20px; }
+        .cartera-kpi-title {
             color:#475569;
-            font-size:8.8px;
-            line-height:1.18;
+            font-size:12px;
             font-weight:650;
-            margin-top:1px;
+            line-height:1.5;
+        }
+        .cartera-kpi-amount {
+            color:#0f172a;
+            font-size:clamp(26px,2.25vw,36px);
+            line-height:1.15;
+            font-weight:800;
+            letter-spacing:-.035em;
+            font-variant-numeric:tabular-nums;
+            overflow-wrap:anywhere;
+        }
+        .cartera-kpi-unit { color:#94a3b8; font-size:11px; font-weight:500; margin-top:6px; }
+        .cartera-kpi-footer {
+            display:flex;
+            align-items:flex-start;
+            flex-wrap:wrap;
+            gap:10px;
+            border-top:1px solid #e8edf3;
+            padding-top:14px;
+            margin-top:auto;
+        }
+        .cartera-kpi-status {
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+            color:var(--accent);
+            background:var(--halo);
+            padding:4px 8px;
+            border-radius:6px;
+            font-size:11px;
+            line-height:1.4;
+            font-weight:650;
+        }
+        .cartera-kpi-status::before { content:""; width:5px; height:5px; border-radius:50%; background:currentColor; }
+        .cartera-kpi-note { flex:1 1 120px; color:#64748b; font-size:11px; line-height:1.6; }
+        .cartera-kpi-progress { height:5px; background:#e2e8f0; border-radius:9px; overflow:hidden; margin-top:12px; }
+        .cartera-kpi-progress span { display:block; height:100%; background:var(--accent); border-radius:9px; }
+        @media (max-width:1150px) { .cartera-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+        @media (max-width:600px) {
+            .cartera-kpi-grid { grid-template-columns:1fr; gap:12px; }
+            .cartera-kpi { padding:18px; }
+            .cartera-kpi-amount { font-size:30px; }
         }
         </style>
         """,
         unsafe_allow_html=True,
     )
-    col_kpi1, col_kpi2, col_kpi3, col_kpi4 = st.columns(4)
 
-    kpi_titulo_deuda = "CARTERA PENDIENTE NETA" if es_cobranza else "COMPROMISOS POR PAGAR"
-    deuda_color = "#EF4444" if total_deuda_neta > 0 else "#10B981"
-    bci_color = "#10B981" if balance_kpi >= 0 else "#EF4444"
-    pos_neta_color = "#10B981" if exposicion_neta_caja >= 0 else "#EF4444"
-
-    def risk_kpi_card(title, value, note, icon, accent, soft, halo, border, badge, positive=True):
-        badge_bg = "#dcfce7" if positive else "#fee2e2"
-        badge_fg = "#166534" if positive else "#B91C1C"
+    def cartera_kpi_card(title, value, note, icon, accent, soft, halo, status, progress=None):
+        paths = {
+            "pending": '<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/><path d="M9 3h6v4H9z"/><path d="M8 12h5M8 16h3M16 10h6m-3-3v6"/>',
+            "bank": '<path d="m3 9 9-6 9 6H3ZM3 21h18M5 10v7m7-7v7m7-7v7M3 18h18"/>',
+            "exposure": '<path d="M3 18V6m0 12h18M7 14l4-4 4 2 6-7m-5 0h5v5"/>',
+            "recovery": '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+        }
+        svg = f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{paths[icon]}</svg>'
+        progress_html = ''
+        if progress is not None:
+            progress_width = min(max(float(progress) * 100, 0), 100)
+            progress_html = f'<div class="cartera-kpi-progress" aria-hidden="true"><span style="width:{progress_width:.2f}%"></span></div>'
         return f"""
-        <div class="risk-kpi-card" style="--accent:{accent};--soft:{soft};--halo:{halo};--border:{border};--badge-bg:{badge_bg};--badge-fg:{badge_fg};">
-            <div class="risk-kpi-icon">{icon}</div>
-            <div>
-                <div class="risk-kpi-title">{title}</div>
-                <div class="risk-kpi-value">{value}</div>
-                <div class="risk-kpi-badge">{badge}</div>
-            </div>
-            <div class="risk-kpi-note">{note}</div>
-        </div>
+        <article class="cartera-kpi" style="--accent:{accent};--soft:{soft};--halo:{halo};">
+            <div class="cartera-kpi-head"><div class="cartera-kpi-icon">{svg}</div><div class="cartera-kpi-title">{title}</div></div>
+            <div><div class="cartera-kpi-amount">{value}</div><div class="cartera-kpi-unit">{'Del total de cartera' if progress is not None and es_cobranza else 'Sobre saldo exigible' if progress is not None else 'Pesos chilenos · CLP'}</div>{progress_html}</div>
+            <div class="cartera-kpi-footer"><span class="cartera-kpi-status">{status}</span><div class="cartera-kpi-note">{note}</div></div>
+        </article>
         """
 
-    with col_kpi1:
-        st.markdown(
-            risk_kpi_card(
-                kpi_titulo_deuda,
-                f"${total_deuda_neta:,.0f}",
-                "Saldo neto luego de registros aplicados",
-                "↘" if total_deuda_neta > 0 else "↗",
-                "#DC2626" if total_deuda_neta > 0 else "#047857",
-                "#fff7f7" if total_deuda_neta > 0 else "#f6fffb",
-                "#fde2e2" if total_deuda_neta > 0 else "#d8f5e4",
-                "#f1caca" if total_deuda_neta > 0 else "#cfe9de",
-                "Cobranza" if es_cobranza else "Pagos",
-                total_deuda_neta <= 0,
-            ),
-            unsafe_allow_html=True,
-        )
-
-    with col_kpi2:
-        st.markdown(
-            risk_kpi_card(
-                "CAJA BANCO BCI",
-                f"${balance_kpi:,.0f}",
-                "Saldo operacional consolidado",
-                "▰",
-                "#047857" if balance_kpi >= 0 else "#DC2626",
-                "#f6fffb" if balance_kpi >= 0 else "#fff7f7",
-                "#d8f5e4" if balance_kpi >= 0 else "#fde2e2",
-                "#cfe9de" if balance_kpi >= 0 else "#f1caca",
-                "Liquidez",
-                balance_kpi >= 0,
-            ),
-            unsafe_allow_html=True,
-        )
-
-    with col_kpi3:
-        st.markdown(
-            risk_kpi_card(
-                "EXPOSICIÓN NETA DE CAJA",
-                f"${exposicion_neta_caja:,.0f}",
-                exposicion_neta_note,
-                "Σ",
-                "#047857" if exposicion_neta_caja >= 0 else "#DC2626",
-                "#f6fffb" if exposicion_neta_caja >= 0 else "#fff7f7",
-                "#d8f5e4" if exposicion_neta_caja >= 0 else "#fde2e2",
-                "#cfe9de" if exposicion_neta_caja >= 0 else "#f1caca",
-                "Resumen",
-                exposicion_neta_caja >= 0,
-            ),
-            unsafe_allow_html=True,
-        )
-
-    with col_kpi4:
-        st.markdown(
-            risk_kpi_card(
-                "RECUPERACIÓN DE CARTERA" if es_cobranza else "COBERTURA DE COMPROMISOS",
-                f"{avance_cartera:.1%}",
-                "Abonos sobre cartera bruta" if es_cobranza else "Caja disponible sobre saldo exigible",
-                "%",
-                "#1D4ED8",
-                "#f6f9ff",
-                "#e0ebff",
-                "#d4e1f6",
-                "Resumen",
-                True,
-            ),
-            unsafe_allow_html=True,
-        )
+    cartera_cards = [
+        cartera_kpi_card(
+            "Cartera pendiente neta" if es_cobranza else "Compromisos por pagar",
+            f"${total_deuda_neta:,.0f}",
+            "Saldo después de abonos aplicados" if es_cobranza else "Saldo exigible pendiente de pago",
+            "pending",
+            "#B45309" if total_deuda_neta > 0 else "#047857",
+            "#fffcf5" if total_deuda_neta > 0 else "#f6fffb",
+            "#FEF3C7" if total_deuda_neta > 0 else "#D1FAE5",
+            ("Por cobrar" if es_cobranza else "Por pagar") if total_deuda_neta > 0 else "Sin pendientes",
+        ),
+        cartera_kpi_card(
+            "Caja Banco BCI", f"${balance_kpi:,.0f}", "Saldo operacional consolidado", "bank",
+            "#047857" if balance_kpi >= 0 else "#B91C1C",
+            "#f6fffb" if balance_kpi >= 0 else "#fff7f7",
+            "#D1FAE5" if balance_kpi >= 0 else "#FEE2E2",
+            "Disponible" if balance_kpi >= 0 else "Déficit",
+        ),
+        cartera_kpi_card(
+            "Exposición neta de caja", f"${exposicion_neta_caja:,.0f}", exposicion_neta_note, "exposure",
+            "#1D4ED8" if exposicion_neta_caja >= 0 else "#B91C1C",
+            "#f6f9ff" if exposicion_neta_caja >= 0 else "#fff7f7",
+            "#DBEAFE" if exposicion_neta_caja >= 0 else "#FEE2E2",
+            "Caja + cartera" if es_cobranza else "Caja − pagos",
+        ),
+        cartera_kpi_card(
+            "Recuperación de cartera" if es_cobranza else "Cobertura de compromisos",
+            f"{avance_cartera:.1%}",
+            "Abonos sobre cartera bruta" if es_cobranza else "Caja disponible sobre saldo exigible",
+            "recovery", "#1D4ED8", "#f6f9ff", "#DBEAFE",
+            "Recuperado" if es_cobranza else "Cobertura", progress=avance_cartera,
+        ),
+    ]
+    st.markdown('<div class="cartera-kpi-grid">' + ''.join(card.strip() for card in cartera_cards) + '</div>', unsafe_allow_html=True)
 
     def _fmt_clp_compact(value: float) -> str:
         amount = abs(float(value or 0))
@@ -9088,13 +9182,14 @@ if active_section == "📈 Flujo Operacional":
                 gap:0 !important;
             }
             .ie-kpi-card {
-                min-height:92px;
+                min-height:122px;
+                height:100%;
                 width:100%;
                 box-sizing:border-box;
                 border-radius:14px;
                 border:1px solid rgba(219,227,238,0.72);
-                background:linear-gradient(135deg, #ffffff 0%, var(--soft) 100%);
-                padding:8px 12px 7px 12px;
+                background:linear-gradient(135deg,#ffffff 0%,var(--soft) 100%);
+                padding:14px 16px;
                 box-shadow:0 4px 18px rgba(15,23,42,0.045);
                 display:flex;
                 flex-direction:column;
@@ -9149,11 +9244,11 @@ if active_section == "📈 Flujo Operacional":
                 font-size:10px;
             }
             .ie-kpi-sub {
-                color:#516179;
-                font-size:9.5px;
-                line-height:1.2;
-                font-weight:700;
-                margin-top:3px;
+                color:#64748b;
+                font-size:11px;
+                line-height:1.5;
+                font-weight:400;
+                margin-top:6px;
             }
             .ie-kpi-spark {
                 width:100%;
@@ -9195,14 +9290,10 @@ if active_section == "📈 Flujo Operacional":
             div[data-testid="stVerticalBlock"]:has(.ie-kpi-frame-anchor) > div[data-testid="stHorizontalBlock"] {
                 width:100%;
                 box-sizing:border-box;
-                border:1px solid rgba(219,227,238,0.78);
-                border-radius:16px;
-                background:rgba(255,255,255,0.72);
-                box-shadow:0 8px 26px rgba(15,23,42,0.045);
-                padding:12px 12px 22px 12px;
-                gap:0.55rem;
-                margin:0 0 14px 0;
-                overflow:visible;
+                gap:0.8rem;
+                padding:0;
+                margin:12px 0 24px;
+                align-items:stretch;
             }
             div[data-testid="stVerticalBlock"]:has(.ie-kpi-frame-anchor) > div[data-testid="stHorizontalBlock"] [data-testid="column"] {
                 min-width:0;
@@ -9212,36 +9303,29 @@ if active_section == "📈 Flujo Operacional":
                 width:100%;
             }
             .ie-analysis-card {
-                border:1px solid rgba(219,227,238,0.72);
+                border:1px solid #e5ebf3;
                 border-radius:14px;
                 background:#ffffff;
-                padding:8px 9px 10px 9px;
-                height:520px;
+                padding:20px;
                 box-sizing:border-box;
-                box-shadow:0 4px 18px rgba(15,23,42,0.045);
-                display:flex;
-                flex-direction:column;
-                margin-top:0;
+                box-shadow:0 4px 18px rgba(15,23,42,0.035);
+                margin:8px 0 20px;
             }
             .ie-analysis-title {
                 color:#081735;
-                font-size:14px;
-                line-height:1.05;
-                font-weight:950;
-                margin:0 0 4px 0;
-                flex:0 0 auto;
+                font-size:16px;
+                line-height:1.4;
+                font-weight:800;
+                margin:0 0 16px;
             }
             .ie-health-card {
-                border:1px solid #e5ebf3;
-                border-radius:10px;
-                background:linear-gradient(180deg,#ffffff 0%,#f8fafc 100%);
-                padding:6px 8px;
-                margin-bottom:6px;
                 display:grid;
-                grid-template-columns:72px 1fr;
-                gap:8px;
+                grid-template-columns:78px minmax(0,1fr);
+                gap:14px;
                 align-items:center;
-                flex:0 0 auto;
+                padding:0 0 18px;
+                margin-bottom:18px;
+                border-bottom:1px solid #e5ebf3;
             }
             .ie-health-card svg {
                 width:72px;
@@ -9250,17 +9334,16 @@ if active_section == "📈 Flujo Operacional":
             }
             .ie-health-label {
                 color:#64748b;
-                font-size:8.5px;
-                font-weight:900;
-                text-transform:uppercase;
-                letter-spacing:.02em;
+                font-size:11px;
+                font-weight:600;
+                line-height:1.5;
             }
             .ie-health-score {
                 color:#081735;
-                font-size:24px;
-                font-weight:950;
-                line-height:1;
-                margin-top:2px;
+                font-size:28px;
+                font-weight:800;
+                line-height:1.2;
+                margin-top:3px;
             }
             .ie-health-note {
                 display:inline-flex;
@@ -9276,64 +9359,56 @@ if active_section == "📈 Flujo Operacional":
                 padding:4px 7px;
             }
             .ie-analysis-list {
-                display:flex;
-                flex-direction:column;
-                gap:7px;
-                flex:1 1 auto;
-                min-height:0;
+                display:grid;
+                grid-template-columns:repeat(4,minmax(0,1fr));
+                gap:16px;
             }
             .ie-analysis-row {
-                display:grid;
-                grid-template-columns:28px minmax(0, 1fr);
-                gap:9px;
-                align-items:center;
-                border:1px solid rgba(226,232,240,0.78);
-                border-left:3px solid var(--accent);
-                border-radius:9px;
-                padding:8px 9px 8px 8px;
-                background:linear-gradient(135deg,#ffffff 0%,rgba(248,250,252,0.92) 100%);
-                box-shadow:0 2px 9px rgba(15,23,42,0.035);
-                flex:1 1 0;
-                min-height:0;
+                display:flex;
+                align-items:flex-start;
+                gap:12px;
+                border:1px solid #e5ebf3;
+                border-radius:12px;
+                padding:18px 16px;
+                background:#ffffff;
+                min-width:0;
             }
             .ie-analysis-icon {
-                width:24px;
-                height:24px;
-                border-radius:999px;
+                width:30px;
+                height:30px;
+                border-radius:10px;
                 display:flex;
                 align-items:center;
                 justify-content:center;
                 background:var(--soft);
                 color:var(--accent);
-                font-size:11.5px;
-                font-weight:900;
+                flex:0 0 auto;
             }
             .ie-analysis-icon svg {
                 width:13px;
                 height:13px;
             }
             .ie-analysis-label {
-                color:#0f1f3d;
-                font-size:10.3px;
-                line-height:1.08;
-                font-weight:950;
-                text-transform:uppercase;
-                letter-spacing:.01em;
+                color:#081735;
+                font-size:12px;
+                line-height:1.5;
+                font-weight:750;
             }
             .ie-analysis-sub {
-                margin-top:3px;
+                margin-top:8px;
                 color:#64748b;
-                font-size:9.2px;
-                line-height:1.18;
-                font-weight:700;
+                font-size:12px;
+                line-height:1.6;
+                font-weight:400;
+                overflow-wrap:anywhere;
             }
             .ie-analysis-value {
-                margin-top:4px;
+                margin-top:12px;
                 color:var(--accent);
-                font-size:13.2px;
-                line-height:1;
-                font-weight:950;
-                white-space:nowrap;
+                font-size:clamp(16px,1.45vw,22px);
+                line-height:1.3;
+                font-weight:800;
+                overflow-wrap:anywhere;
             }
             .ie-risk-pill {
                 display:inline-flex;
@@ -9445,23 +9520,23 @@ if active_section == "📈 Flujo Operacional":
             }
             .ie-risk-grid {
                 display:grid;
-                grid-template-columns:repeat(5, minmax(0, 1fr));
-                gap:8px;
-                margin:8px 0 6px 0;
+                grid-template-columns:repeat(5,minmax(0,1fr));
+                gap:14px;
+                margin:16px 0 28px;
             }
             .ie-risk-card {
                 --risk:#F97316;
                 --risk-soft:rgba(249,115,22,0.12);
-                border:1px solid rgba(219,227,238,0.72);
-                border-left:4px solid var(--risk);
+                border:1px solid #e5ebf3;
                 border-radius:14px;
-                background:linear-gradient(135deg,#ffffff 0%,var(--risk-soft) 135%);
-                padding:10px 11px;
-                min-height:102px;
-                box-shadow:0 4px 18px rgba(15,23,42,0.045);
+                background:#ffffff;
+                padding:16px;
+                min-height:128px;
+                box-shadow:0 4px 18px rgba(15,23,42,0.035);
                 display:flex;
                 flex-direction:column;
                 justify-content:space-between;
+                gap:14px;
             }
             .ie-risk-card.healthy {
                 --risk:#16A34A;
@@ -9752,6 +9827,19 @@ if active_section == "📈 Flujo Operacional":
                 font-weight:650;
                 padding:11px 13px;
                 margin:14px 0 16px 0;
+            }
+            .ie-analysis-row > div:last-child { min-width:0; }
+            .ie-risk-section-title { margin-top:28px; }
+            .ie-guide-note { line-height:1.6; font-weight:400; margin:0 0 24px; }
+            @media (max-width:1200px) {
+                .ie-analysis-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+                .ie-risk-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            }
+            @media (max-width:640px) {
+                .ie-analysis-card { padding:16px; }
+                .ie-analysis-list, .ie-risk-grid { grid-template-columns:1fr; }
+                .ie-analysis-value { font-size:20px; }
+                .ie-kpi-value { white-space:normal; overflow-wrap:anywhere; }
             }
             </style>
             <div class="tab-title-row">
@@ -10450,73 +10538,70 @@ if active_section == "📈 Flujo Operacional":
             health_color = "#22C55E" if health_score >= 70 else ("#F59E0B" if health_score >= 45 else "#F87171")
             health_note = "Operación estable" if health_score >= 70 else ("Atención operativa" if health_score >= 45 else "Presión financiera")
 
-            chart_col, analysis_col = st.columns([2.75, 0.82])
-            with chart_col:
-                components.html(
-                    f"""
-                    <div style="border:0;border-radius:14px;background:#fff;
-                                padding:14px 16px 10px 16px;box-shadow:0 4px 18px rgba(15,23,42,0.045);
-                                box-sizing:border-box;">
-                        {fig_ie_html}
+            components.html(
+                f"""
+                <div style="border:0;border-radius:14px;background:#fff;
+                            padding:14px 16px 10px 16px;box-shadow:0 4px 18px rgba(15,23,42,0.045);
+                            box-sizing:border-box;">
+                    {fig_ie_html}
+                </div>
+                """,
+                height=520,
+                scrolling=False,
+            )
+            st.markdown(
+                f"""
+                <div class="ie-analysis-card">
+                    <div class="ie-analysis-title">Análisis rápido del período</div>
+                    <div class="ie-health-card">
+                        <svg viewBox="0 0 120 72" aria-hidden="true">
+                            <path d="M18 58 A42 42 0 0 1 102 58" fill="none" stroke="#E5EAF2" stroke-width="7.5" stroke-linecap="round" pathLength="100"/>
+                            <path d="M18 58 A42 42 0 0 1 102 58" fill="none" stroke="{health_color}" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="{health_score} 100"/>
+                        </svg>
+                        <div>
+                            <div class="ie-health-label">Salud operacional</div>
+                            <div class="ie-health-score">{health_score}/100</div>
+                            <div class="ie-health-note">{health_note}</div>
+                        </div>
                     </div>
-                    """,
-                    height=520,
-                    scrolling=False,
-                )
-            with analysis_col:
-                st.markdown(
-                    f"""
-                    <div class="ie-analysis-card">
-                        <div class="ie-analysis-title">Análisis rápido del período</div>
-                        <div class="ie-health-card">
-                            <svg viewBox="0 0 120 72" aria-hidden="true">
-                                <path d="M18 58 A42 42 0 0 1 102 58" fill="none" stroke="#E5EAF2" stroke-width="7.5" stroke-linecap="round" pathLength="100"/>
-                                <path d="M18 58 A42 42 0 0 1 102 58" fill="none" stroke="{health_color}" stroke-width="7.5" stroke-linecap="round" pathLength="100" stroke-dasharray="{health_score} 100"/>
-                            </svg>
+                    <div class="ie-analysis-list">
+                        <div class="ie-analysis-row" style="--accent:#059669;--soft:#DCFCE7;">
+                            <div class="ie-analysis-icon">{ie_icon_svg("up")}</div>
                             <div>
-                                <div class="ie-health-label">Operational Health Score</div>
-                                <div class="ie-health-score">{health_score}/100</div>
-                                <div class="ie-health-note">{health_note}</div>
+                                <div class="ie-analysis-label">Mayores ingresos</div>
+                                <div class="ie-analysis-sub">{escape(top_ingreso_label)}</div>
+                                <div class="ie-analysis-value">{fmt_clp_largo(top_ingreso_val)}</div>
                             </div>
                         </div>
-                        <div class="ie-analysis-list">
-                            <div class="ie-analysis-row" style="--accent:#059669;--soft:#DCFCE7;">
-                                <div class="ie-analysis-icon">{ie_icon_svg("up")}</div>
-                                <div>
-                                    <div class="ie-analysis-label">Mayores ingresos</div>
-                                    <div class="ie-analysis-sub">{top_ingreso_label}</div>
-                                    <div class="ie-analysis-value">{fmt_clp_largo(top_ingreso_val)}</div>
-                                </div>
+                        <div class="ie-analysis-row" style="--accent:#DC2626;--soft:#FEE2E2;">
+                            <div class="ie-analysis-icon">{ie_icon_svg("down")}</div>
+                            <div>
+                                <div class="ie-analysis-label">Mayores egresos</div>
+                                <div class="ie-analysis-sub">{escape(top_egreso_label)}</div>
+                                <div class="ie-analysis-value">-{fmt_clp_largo(top_egreso_val)}</div>
                             </div>
-                            <div class="ie-analysis-row" style="--accent:#DC2626;--soft:#FEE2E2;">
-                                <div class="ie-analysis-icon">{ie_icon_svg("down")}</div>
-                                <div>
-                                    <div class="ie-analysis-label">Mayores egresos</div>
-                                    <div class="ie-analysis-sub">{top_egreso_label}</div>
-                                    <div class="ie-analysis-value">-{fmt_clp_largo(top_egreso_val)}</div>
-                                </div>
+                        </div>
+                        <div class="ie-analysis-row" style="--accent:#2563EB;--soft:#DBEAFE;">
+                            <div class="ie-analysis-icon">{ie_icon_svg("equal")}</div>
+                            <div>
+                                <div class="ie-analysis-label">Resultado operacional</div>
+                                <div class="ie-analysis-sub">{'Superávit' if total_neto >= 0 else 'Déficit'} operacional</div>
+                                <div class="ie-analysis-value">{fmt_clp_largo(total_neto)}</div>
                             </div>
-                            <div class="ie-analysis-row" style="--accent:#2563EB;--soft:#DBEAFE;">
-                                <div class="ie-analysis-icon">{ie_icon_svg("equal")}</div>
-                                <div>
-                                    <div class="ie-analysis-label">Resultado operacional</div>
-                                    <div class="ie-analysis-sub">{'Superávit' if total_neto >= 0 else 'Déficit'} operacional</div>
-                                    <div class="ie-analysis-value">{fmt_clp_largo(total_neto)}</div>
-                                </div>
-                            </div>
-                            <div class="ie-analysis-row" style="--accent:#EA580C;--soft:#FFEDD5;">
-                                <div class="ie-analysis-icon">{ie_icon_svg("percent")}</div>
-                                <div>
-                                    <div class="ie-analysis-label">Tendencia</div>
-                                    <div class="ie-analysis-sub">{tendencia_txt}</div>
-                                    <div style="margin-top:5px;"><span class="ie-risk-pill" style="background:{tendencia_bg};color:{tendencia_fg};">{tendencia_estado}</span></div>
-                                </div>
+                        </div>
+                        <div class="ie-analysis-row" style="--accent:#EA580C;--soft:#FFEDD5;">
+                            <div class="ie-analysis-icon">{ie_icon_svg("percent")}</div>
+                            <div>
+                                <div class="ie-analysis-label">Tendencia</div>
+                                <div class="ie-analysis-sub">{tendencia_txt}</div>
+                                <div style="margin-top:12px;"><span class="ie-risk-pill" style="background:{tendencia_bg};color:{tendencia_fg};">{tendencia_estado}</span></div>
                             </div>
                         </div>
                     </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
             st.markdown(
                 """
                 <div class="ie-guide-note">

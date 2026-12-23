@@ -1,0 +1,43 @@
+"""Presentación HTML autónoma: datos filtrados, gráficos y escenarios sin conexión."""
+import json
+import pandas as pd
+from pathlib import Path
+from plotly.offline import get_plotlyjs
+
+
+def build_presentation(data, scope, assumptions=None, view_options=None, director_questions=None):
+    def records(frame):
+        return json.loads(frame.to_json(orient='records', date_format='iso', force_ascii=False))
+    from dashboard_canon import canon_model
+    from dashboard_concentration import concentration_model
+    from bodegas_palette import SPACE_COLORS
+    from rental_spaces import RENTAL_SPACES
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    options = view_options or {}
+    monthly = data['monthly']
+    charges = data['selected']['Cargos']
+    years = sorted(monthly['Mes'].dt.year.unique().tolist())
+    months = sorted(monthly['Mes'].dt.month.unique().tolist())
+    spaces = [space for space in RENTAL_SPACES if space in set(charges['Bodega'])]
+    selected_spaces = [space for space in options.get('d27_canon_spaces', spaces) if space in spaces]
+    canon = canon_model(charges, years, months, selected_spaces)
+    by_tenant = options.get('d27_concentration_mode') == 'Por arrendatario'
+    tenant = options.get('d27_concentration_tenant') if by_tenant else None
+    concentration = concentration_model(charges, by_tenant, None if tenant == 'Todos' else tenant)
+    pack = {'scope': scope, 'cutoff': data['cutoff'].strftime('%d-%m-%Y'),
+        'source_url':data.get('source_url',''), 'consolidated':data.get('consolidated',False),
+        'reconciliation':records(data.get('reconciliation',pd.DataFrame())),
+        'summary': {key:data[key] for key in ['income','costs','result','margin','breakeven','receivables','payables','overdue_in','overdue_out','due_30_in','due_30_out','negative_months','reserve','receipts','payments']},
+        'monthly':records(monthly), 'spaces':records(concentration['totals'].rename(columns={'Ingreso base':'Ingreso previsto'})),
+        'concentration':records(concentration['annual']),
+        'canon':{key:records(canon[key]) for key in ['monthly','annual','unit']},
+        'space_colors':SPACE_COLORS, 'view_options':options,
+        'years':years, 'months':months,
+        'generated':datetime.now(ZoneInfo('America/Santiago')).strftime('%d-%m-%Y %H:%M'),
+        'categories':records(data['categories']), 'tables':{key:records(frame) for key,frame in data['selected'].items()},
+        'assumptions':assumptions or {'collection':100,'costs':0,'opening':0}}
+    pack['tables']['Directorio']=director_questions or []
+    payload=json.dumps(pack,ensure_ascii=False,allow_nan=False).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
+    template=Path(__file__).with_name('bodegas_presentation.html').read_text()
+    return template.replace('/*__PLOTLY__*/',get_plotlyjs()).replace('/*__DATA__*/',payload)

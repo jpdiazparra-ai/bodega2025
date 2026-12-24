@@ -12,6 +12,7 @@ from bodegas_interactive import build_presentation
 from dashboard_canon import render_canon_analyzer
 from monthly_statement import render_monthly_statement
 from dashboard_concentration import render_concentration
+from dashboard_charts import aging_figure, cost_concentration_figure
 from dashboard_questions import render_board_questions, board_model, board_export_rows
 from rental_spaces import RENTAL_SPACES
 
@@ -378,7 +379,7 @@ def render_dashboard(tables, history=None):
         l,r = st.columns([1,1.7], gap='large')
         with l:
             heading('Antigüedad del saldo', 'Incluye cargos futuros por selección expresa.' if include_future else 'Solo saldos con vencimiento hasta la fecha de evaluación; los de hoy no se consideran vencidos.')
-            draw(go.Figure(go.Bar(x=aging.values,y=aging.index.astype(str),orientation='h',marker_color=[TEAL,GOLD,RED,RED,RED])), 'd27_aging')
+            st.plotly_chart(aging_figure(aging),use_container_width=True,key='d27_aging',config={'displayModeBar':False})
         with r:
             heading('Deuda pendiente por arrendatario', 'Saldo publicado al corte; incluye presupuesto futuro solo si se activa la opción.')
             show_zero=st.checkbox('Mostrar arrendatarios con saldo cero',value=False,key='d27_zero_balances')
@@ -419,9 +420,8 @@ def render_dashboard(tables, history=None):
         ])
         l,r = st.columns([1.2,1],gap='large')
         with l:
-            heading('Dónde se concentra el gasto')
-            cat = data['categories'].sort_values('Monto CLP')
-            draw(go.Figure(go.Bar(x=cat['Monto CLP'],y=cat['Categoría'],orientation='h',marker_color='#8b929d',text=[money(v,True) for v in cat['Monto CLP']],textposition='auto')), 'd27_categories',360)
+            heading('Dónde se concentra el gasto', 'Categorías de mayor a menor importe · monto exacto y participación sobre el gasto neto.')
+            st.plotly_chart(cost_concentration_figure(data['categories']),use_container_width=True,key='d27_categories',config={'displayModeBar':False})
         with r:
             heading('Gasto y saldo por categoría')
             display_cat = data['categories'].rename(columns={'Monto CLP':'Gasto previsto','Saldo':'Por pagar'}).copy()

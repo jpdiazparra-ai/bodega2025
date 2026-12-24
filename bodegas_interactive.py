@@ -25,6 +25,13 @@ def build_presentation(data, scope, assumptions=None, view_options=None, directo
     by_tenant = options.get('d27_concentration_mode') == 'Por arrendatario'
     tenant = options.get('d27_concentration_tenant') if by_tenant else None
     concentration = concentration_model(charges, by_tenant, None if tenant == 'Todos' else tenant)
+    from dashboard_charts import aging_figure, cost_concentration_figure
+    receivables=charges.copy()
+    if not options.get('d27_include_future_receivables',False):
+        receivables=receivables.loc[pd.to_datetime(receivables['Vence']).le(data['cutoff'])]
+    age=pd.cut((data['cutoff']-pd.to_datetime(receivables['Vence'])).dt.days,[-float('inf'),0,30,60,90,float('inf')],labels=['Por vencer','1–30 días','31–60 días','61–90 días','Más de 90 días'])
+    aging=receivables.groupby(age,observed=False)['Por cobrar'].sum()
+    report_charts={'aging':json.loads(aging_figure(aging).to_json()),'costs':json.loads(cost_concentration_figure(data['categories']).to_json())}
     pack = {'scope': scope, 'cutoff': data['cutoff'].strftime('%d-%m-%Y'),
         'source_url':data.get('source_url',''), 'consolidated':data.get('consolidated',False),
         'reconciliation':records(data.get('reconciliation',pd.DataFrame())),
@@ -32,7 +39,7 @@ def build_presentation(data, scope, assumptions=None, view_options=None, directo
         'monthly':records(monthly), 'spaces':records(concentration['totals'].rename(columns={'Ingreso base':'Ingreso previsto'})),
         'concentration':records(concentration['annual']),
         'canon':{key:records(canon[key]) for key in ['monthly','annual','unit']},
-        'space_colors':SPACE_COLORS, 'view_options':options,
+        'report_charts':report_charts, 'space_colors':SPACE_COLORS, 'view_options':options,
         'years':years, 'months':months,
         'generated':datetime.now(ZoneInfo('America/Santiago')).strftime('%d-%m-%Y %H:%M'),
         'categories':records(data['categories']), 'tables':{key:records(frame) for key,frame in data['selected'].items()},

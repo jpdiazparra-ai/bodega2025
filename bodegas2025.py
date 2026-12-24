@@ -704,7 +704,7 @@ components.html(
 # Carga de datos
 # =========================
 CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSuoX_V5rYls-pBu7F3_VP2APS3FL7-eYbn9uDWUGJQZbxNfQTm9gRlyDlE69wWJjsDQpDzi2lt31Ak/pub?gid=1154929321&single=true&output=csv"
-CAPEX_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSuoX_V5rYls-pBu7F3_VP2APS3FL7-eYbn9uDWUGJQZbxNfQTm9gRlyDlE69wWJjsDQpDzi2lt31Ak/pub?gid=1467494223&single=true&output=csv"
+from capex_source import CAPEX_SOURCE_URL as CAPEX_CSV_URL
 
 st.sidebar.markdown(
     f"""
@@ -763,11 +763,17 @@ def load_complementary_data(url: str):
     return load_source(url)
 
 
-# Esta pestaña usa únicamente el documento consolidado, sin leer los CSV anteriores.
+# Finanzas del Dashboard: documento consolidado, sin sumar los CSV anteriores.
 @st.cache_data(ttl=300, show_spinner=False)
 def load_dashboard_consolidated(url: str):
     from consolidated_sources import load_consolidated
     return load_consolidated(url)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def load_capex_data(url: str):
+    from capex_source import load_capex
+    return load_capex(url)
 
 
 if refresh_requested:
@@ -789,7 +795,11 @@ if active_section == "◈ Dashboard 2027":
     except Exception as exc:
         dashboard_source = None
         st.warning(f"No se pudo leer el documento consolidado: {exc}")
-    render_dashboard(dashboard_source)
+    try:
+        dashboard_capex = load_capex_data(CAPEX_CSV_URL) if dashboard_source is not None else None
+    except Exception:
+        dashboard_capex = None
+    render_dashboard(dashboard_source,capex=dashboard_capex)
     st.stop()
 
 
@@ -818,55 +828,6 @@ if source_2027 is not None:
             st.dataframe(source_conflicts, hide_index=True, use_container_width=True)
 
 
-@st.cache_data(show_spinner=False)
-def load_capex_data(url: str) -> pd.DataFrame:
-    df_capex = pd.read_csv(url)
-    df_capex.columns = [str(c).strip() for c in df_capex.columns]
-    df_capex = df_capex.dropna(axis=1, how="all")
-
-    expected_cols = ["Año", "Periodo", "Situación", "CCCC", "Estado", "Monto"]
-    for col in expected_cols:
-        if col not in df_capex.columns:
-            df_capex[col] = pd.NA
-    df_capex = df_capex[expected_cols].copy()
-
-    month_map = {
-        "enero": 1,
-        "febrero": 2,
-        "marzo": 3,
-        "abril": 4,
-        "mayo": 5,
-        "junio": 6,
-        "julio": 7,
-        "agosto": 8,
-        "septiembre": 9,
-        "setiembre": 9,
-        "octubre": 10,
-        "noviembre": 11,
-        "diciembre": 12,
-    }
-    df_capex["Año"] = pd.to_numeric(df_capex["Año"], errors="coerce").astype("Int64")
-    df_capex["Periodo"] = df_capex["Periodo"].astype(str).str.strip()
-    df_capex["Mes_num"] = df_capex["Periodo"].str.lower().map(month_map)
-    df_capex["Periodo_ref"] = pd.to_datetime(
-        dict(
-            year=df_capex["Año"].fillna(1900).astype(int),
-            month=df_capex["Mes_num"].fillna(1).astype(int),
-            day=1,
-        ),
-        errors="coerce",
-    )
-    df_capex.loc[df_capex["Año"].isna() | df_capex["Mes_num"].isna(), "Periodo_ref"] = pd.NaT
-    df_capex["Monto"] = pd.to_numeric(
-        df_capex["Monto"].astype(str).str.replace(r"[^\d\.-]", "", regex=True),
-        errors="coerce",
-    )
-    for col in ["Situación", "CCCC", "Estado"]:
-        df_capex[col] = df_capex[col].astype(str).str.strip()
-    df_capex["Estado_norm"] = df_capex["Estado"].str.upper()
-    df_capex["CCCC_norm"] = df_capex["CCCC"].str.upper()
-    df_capex = df_capex.dropna(subset=["Año", "Periodo_ref", "Monto"])
-    return df_capex
 
 
 capex_df = load_capex_data(CAPEX_CSV_URL)

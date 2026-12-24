@@ -12,6 +12,7 @@ from bodegas_interactive import build_presentation
 from dashboard_canon import render_canon_analyzer
 from monthly_statement import render_monthly_statement
 from dashboard_concentration import render_concentration
+from dashboard_overview import overview_model, render_overview
 from dashboard_charts import aging_figure, cost_concentration_figure
 from dashboard_questions import render_board_questions, board_model, board_export_rows
 from rental_spaces import RENTAL_SPACES
@@ -132,7 +133,7 @@ def export_report(data, year, scope):
 <p>El saldo histórico publicado ya incorpora los abonos aplicados. No se vuelve a descontar la caja ni se incorpora el histórico como deuda nueva de 2027. Los registros anteriores a 2027 y las proyecciones desde 2027 se identifican por origen.</p><p><a href="{escape(SOURCE_URL)}">Documento consolidado</a></p>{content}</html>'''
 
 
-def render_dashboard(tables, history=None):
+def render_dashboard(tables, history=None, capex=None):
     import streamlit as st
     import plotly.graph_objects as go
 
@@ -247,8 +248,9 @@ def render_dashboard(tables, history=None):
     scope = f'{exercise} · {len(months)} meses por año · {space}'
     assumptions = {'collection':st.session_state.get('d27_collection',100), 'costs':st.session_state.get('d27_costs',0), 'opening':st.session_state.get('d27_opening',0)}
     director_model = board_model(data,tables,None if space=='Todos' else space)
-    presentation = build_presentation(data, scope, assumptions, director_questions=board_export_rows(director_model), view_options={name: st.session_state[name] for name in ['d27_canon_spaces', 'd27_canon_heat_metric', 'd27_canon_heat_year', 'd27_canon_unit_scale', 'd27_canon_monthly_type', 'd27_concentration_mode', 'd27_concentration_tenant', 'd27_include_future_receivables'] if name in st.session_state}).encode('utf-8')
-    source_label = 'Fuente única · consolidado'
+    overview = overview_model(data,capex,None if space=='Todos' else space)
+    presentation = build_presentation(data, scope, assumptions, overview=overview, director_questions=board_export_rows(director_model), view_options={name: st.session_state[name] for name in ['d27_canon_spaces', 'd27_canon_heat_metric', 'd27_canon_heat_year', 'd27_canon_unit_scale', 'd27_canon_monthly_type', 'd27_concentration_mode', 'd27_concentration_tenant', 'd27_include_future_receivables'] if name in st.session_state}).encode('utf-8')
+    source_label = 'Consolidado · Capex aparte' if capex is not None else 'Fuente financiera · consolidado'
     header(presentation, 'balmaceda_presentacion_' + '_'.join(map(str,selected_years)) + '.html', source_label)
     def wording(text):
         if not mixed:
@@ -259,9 +261,10 @@ def render_dashboard(tables, history=None):
     execution = ('Histórico registrado + presupuesto desde 2027' if year is None else 'Registros históricos') if mixed else ('Plan sin ejecución de caja registrada' if data['receipts'] == 0 and data['payments'] == 0 else 'Presupuesto con movimientos de caja registrados')
     st.markdown(f'<div class="d27-status">{escape(scope)} &nbsp; / &nbsp; {execution}</div>', unsafe_allow_html=True)
     with criteria_slot.container():
+        st.markdown(f'[Fuente financiera consolidada]({SOURCE_URL})')
         st.caption('Espacios arrendables: E-1 a E-7. Los registros A (contabilidad general) y E-10 (histórico sin monto) se conservan en los totales y el detalle de origen; no se presentan como espacios de arriendo.')
         if mixed:
-            st.caption('Fuente única consolidada: histórico y presupuesto 2027. Los saldos publicados ya incorporan la aplicación de abonos; no se vuelven a descontar ni se trasladan como nueva deuda a enero.')
+            st.caption('Fuente financiera consolidada: histórico y presupuesto 2027. Los saldos publicados ya incorporan la aplicación de abonos; no se vuelven a descontar ni se trasladan como nueva deuda a enero.')
         if space != 'Todos':
             st.caption('Los costos mostrados son los asignados expresamente a este centro. No se reparte el gasto de otros centros entre bodegas.')
 
@@ -283,7 +286,7 @@ def render_dashboard(tables, history=None):
                 html += f'<div class="d27-card" style="--accent:{accent}"><div class="d27-labelrow"><span class="d27-label">{escape(label)}</span><span class="d27-metric-icon">{icon}</span></div><div class="d27-value">{escape(value)}</div><div class="d27-note">{escape(note)}</div></div>'
         st.markdown(f'<div class="{"d27-strip" if strip else "d27-kpis"}">{html}</div>', unsafe_allow_html=True)
 
-    tabs = st.tabs(['Panorama ejecutivo', 'Cobranza y vencimientos', 'Gastos y compromisos', 'Simular decisiones', 'Analizador de canon por bodega', 'Detalle y reportes', 'Preguntas del directorio'])
+    tabs = st.tabs(['Overview', 'Panorama ejecutivo', 'Cobranza y vencimientos', 'Gastos y compromisos', 'Simular decisiones', 'Analizador de canon por bodega', 'Preguntas del directorio'])
 
     def heading(title, subtitle=''):
         st.markdown(f'<div class="d27-section">{escape(wording(title))}</div><div class="d27-sub">{escape(wording(subtitle))}</div>', unsafe_allow_html=True)
@@ -302,6 +305,9 @@ def render_dashboard(tables, history=None):
 
     x = monthly['Mes'].dt.month.map(lambda n: MONTHS[n-1][:3]) + (' ' + monthly['Mes'].dt.year.astype(str) if year is None else '')
     with tabs[0]:
+        render_overview(data,overview,director_model)
+
+    with tabs[1]:
         cards([
             ('Ingresos previstos', money(data['income']), f"Canon: {money(monthly['Canon'].sum())}"),
             ('Gastos previstos', money(data['costs']), f"{len(data['selected']['Egresos'])} obligaciones en el período"),
@@ -359,10 +365,9 @@ def render_dashboard(tables, history=None):
             mix = monthly[COMPONENTS].sum().sort_values()
             fig = go.Figure(go.Bar(x=mix.values,y=mix.index,orientation='h',marker_color=[COLORS[COMPONENTS.index(i)] for i in mix.index],text=[money(v,True) for v in mix.values],textposition='auto',name=wording('Ingreso previsto')))
             draw(fig, 'd27_mix', 310)
-        st.caption('Lectura de tablas: intensidad azul = mayor importe dentro de cada columna; tonos cálidos = pendientes o vencidos; los negativos se distinguen en rojo. Fechas e importes se mantienen ordenables.')
         render_concentration(data['selected']['Cargos'])
 
-    with tabs[1]:
+    with tabs[2]:
         heading('Cobranza sin perder de vista el calendario', 'Saldos conciliados vigentes de la fuente. La fecha seleccionada clasifica las fechas publicadas; no reconstruye saldos a una fecha pasada.')
         cards([
             ('Saldo vencido por cobrar', money(data['overdue_in']), f"Vence antes de {reference:%d-%m-%Y}"),
@@ -410,7 +415,7 @@ def render_dashboard(tables, history=None):
         st.divider()
         render_monthly_statement(tables)
 
-    with tabs[2]:
+    with tabs[3]:
         heading('Compromisos y presión de gasto', 'Obligaciones de la hoja Egresos y pagos efectivos de la hoja Pagos.')
         cards([
             ('Gasto previsto',money(data['costs']),'Obligaciones del período seleccionado'),
@@ -433,7 +438,7 @@ def render_dashboard(tables, history=None):
             table(expenses.nlargest(15,'Saldo')[['ID','Vencimiento','Bodega','Responsable / concepto','Categoría','Monto CLP','Saldo']],hide_index=True,use_container_width=True)
         decision('Revisión del presupuesto', 'La planilla replica gastos de 2026, incluidos convenios y partidas puntuales. Validar su vigencia antes de tomar el total como compromiso definitivo.', True)
 
-    with tabs[3]:
+    with tabs[4]:
         heading('Medir el impacto antes de decidir', 'Sensibilidad derivada del presupuesto seleccionado. Los supuestos no modifican la fuente ni representan caja bancaria disponible.')
         a,b,c = st.columns(3)
         collection = a.slider('Realización de ingresos previstos (%)',0,120,100,1,key='d27_collection')
@@ -458,25 +463,9 @@ def render_dashboard(tables, history=None):
         st.caption('Supone que los ingresos realizados y los gastos modelados ocurren al cierre de cada mes. No simula desfases intramensuales, impuestos adicionales ni recuperación posterior de cobros no realizados. Un porcentaje de realización menor puede reflejar retrasos o menor ingreso; no implica automáticamente incobrabilidad.')
         table(model,hide_index=True,use_container_width=True)
 
-    with tabs[4]:
+    with tabs[5]:
         render_canon_analyzer(data['selected']['Cargos'], selected_years, months)
 
-    with tabs[5]:
-        heading('Trazabilidad y reportes', 'Datos del documento 2027 filtrados por ejercicio, mes y centro.')
-        a,b = st.columns([1,2])
-        a.download_button('Descargar resumen mensual',display_frame(monthly).to_csv(index=False).encode('utf-8-sig'),f'bodegas_{year if year is not None else "todos_los_anos"}_mensual.csv','text/csv',key='d27_export_month')
-        b.download_button('Descargar informe completo · HTML',export_report(data,year,scope).encode('utf-8'),f'bodegas_{year if year is not None else "todos_los_anos"}_informe.html','text/html',key='d27_report')
-        for key,label in [('Cargos','Cargos y distribución de cobros'),('Egresos','Obligaciones por proveedor'),('caja','Movimientos de caja registrados')]:
-            with st.expander(label):
-                detail = data['selected'][key]
-                table(detail,hide_index=True,use_container_width=True)
-                st.download_button(f'Descargar {key}',detail.to_csv(index=False).encode('utf-8-sig'),f'bodegas_{year if year is not None else "todos_los_anos"}_{key}.csv','text/csv',key=f'd27_export_{key}')
-        with st.expander('Fuente, definiciones y criterios de cálculo'):
-            st.markdown(f'[Abrir documento consolidado]({SOURCE_URL})')
-            st.write('Esta pestaña consulta únicamente el nuevo documento consolidado. El CSV publica Resumen; se lee la exportación XLSX de ese mismo documento para acceder a Cargos, Ingresos, Egresos, Pagos y Conciliación. No consulta ni suma los documentos anteriores.')
-            st.write('Actualización: cinco minutos de caché o el botón Actualizar datos. Ingreso previsto = Canon + Gasto común + Electricidad + Seguridad + Otros. Resultado previsto = ingresos previstos − gastos previstos. Margen = resultado / ingresos. Cobranza de equilibrio = gasto / ingresos; puede superar 100%.')
-            st.write('Por cobrar, por pagar y saldo a favor son los valores calculados publicados. No equivalen únicamente a deuda vencida. La fecha de evaluación clasifica esos saldos vigentes y no reconstruye una situación pasada. La caja conserva los importes registrados distintos de cero en Ingresos y Pagos, incluidos reversos con su signo original. Los importes sin monto numérico no afectan las sumas y conservan su control en el detalle.')
-            st.write('Otros incluye intereses y garantías. Los abonos ya aplicados se leen de Cargos y Conciliación, sin volver a aplicarlos. La fecha Vence del histórico corresponde a la primera operación del mes según el documento; no se inventan fechas contractuales. No se trasladan saldos históricos como nuevos cargos de enero de 2027. Las referencias TR son internas y no constituyen comprobantes bancarios. No hay saldo bancario inicial en la fuente.')
     with tabs[6]:
         render_board_questions(data,tables,None if space=='Todos' else space,model=director_model)
     st.markdown(f'<div class="d27-caption">Balmaceda · {exercise} · CLP · Presupuesto y caja se presentan por separado. Los importes mostrados se redondean al peso; los cálculos conservan la precisión de la fuente.</div>',unsafe_allow_html=True)

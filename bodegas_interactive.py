@@ -5,15 +5,17 @@ from pathlib import Path
 from plotly.offline import get_plotlyjs
 
 
-def build_presentation(data, scope, assumptions=None, view_options=None, director_questions=None):
+def build_presentation(data, scope, assumptions=None, view_options=None, director_questions=None, overview=None):
     def records(frame):
         return json.loads(frame.to_json(orient='records', date_format='iso', force_ascii=False))
     from dashboard_canon import canon_model
-    from dashboard_concentration import concentration_model
+    from dashboard_concentration import concentration_model, concentration_figure
     from bodegas_palette import SPACE_COLORS
     from rental_spaces import RENTAL_SPACES
     from datetime import datetime
     from zoneinfo import ZoneInfo
+    from dashboard_overview import overview_model, overview_figure
+    overview = overview if overview is not None else overview_model(data)
     options = view_options or {}
     monthly = data['monthly']
     charges = data['selected']['Cargos']
@@ -32,7 +34,9 @@ def build_presentation(data, scope, assumptions=None, view_options=None, directo
     age=pd.cut((data['cutoff']-pd.to_datetime(receivables['Vence'])).dt.days,[-float('inf'),0,30,60,90,float('inf')],labels=['Por vencer','1–30 días','31–60 días','61–90 días','Más de 90 días'])
     aging=receivables.groupby(age,observed=False)['Por cobrar'].sum()
     report_charts={'aging':json.loads(aging_figure(aging).to_json()),'costs':json.loads(cost_concentration_figure(data['categories']).to_json())}
-    pack = {'scope': scope, 'cutoff': data['cutoff'].strftime('%d-%m-%Y'),
+    report_charts['concentration']=json.loads(concentration_figure(concentration['matrix']).to_json())
+    report_charts['overview']=json.loads(overview_figure(monthly).to_json())
+    pack = {'overview':overview, 'scope': scope, 'cutoff': data['cutoff'].strftime('%d-%m-%Y'),
         'source_url':data.get('source_url',''), 'consolidated':data.get('consolidated',False),
         'reconciliation':records(data.get('reconciliation',pd.DataFrame())),
         'summary': {key:data[key] for key in ['income','costs','result','margin','breakeven','receivables','payables','overdue_in','overdue_out','due_30_in','due_30_out','negative_months','reserve','receipts','payments']},

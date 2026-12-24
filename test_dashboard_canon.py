@@ -32,7 +32,7 @@ class CanonTests(unittest.TestCase):
         data=canon_model(self.charges(),[2026],[1],['E-2'])
         self.assertEqual(data['monthly']['Canon'].sum(),72)
         self.assertEqual(set(data['monthly']['Bodega']),{'E-2'})
-        self.assertEqual(color('E-2'),'#e39747')
+        self.assertEqual(color('E-2'),'#5e5ce6')
         self.assertNotEqual(color('E-1'),color('E-2'))
         self.assertEqual(len({color(f'E-{n}') for n in [1,2,3,4,5,6,7,10]}),8)
 

@@ -53,21 +53,21 @@ def cell_styles(series,numeric=False):
     scale=float(values.abs().max()) if numeric and values.notna().any() else 0.0
     styles=[]
     for position,value in enumerate(series):
-        background='#ffffff' if position%2==0 else '#f8fafc'
-        weight='400';color='#273243'
+        background='#ffffff' if position%2==0 else '#FFFFFF'
+        weight='400';color='#0C3025'
         if name=='bodega' and pd.notna(value):
             background=blend(space_color(str(value)),.16);weight='600'
         elif name=='tramo' and pd.notna(value):
-            background={'Por vencer':'#edf2f7','1–30 días':'#fff3df','31–60 días':'#ffe7c6','61–90 días':'#ffdad1','Más de 90 días':'#f8cfcf'}.get(str(value),background)
+            background={'Por vencer':'#E1E5CD','1–30 días':'#F7E5D6','31–60 días':'#F1D1B5','61–90 días':'#F1B49C','Más de 90 días':'#EBA18D'}.get(str(value),background)
             weight='600'
         elif numeric and name not in YEAR_COLUMNS and pd.notna(value):
             magnitude=abs(float(value))
             if magnitude:
                 intensity=.12+.44*math.sqrt(magnitude/scale) if scale else .12
-                base='#db6060' if value<0 else '#e6a13a' if name in RISK_COLUMNS else '#5899d2'
+                base='#EE4129' if value<0 else '#D98554' if name in RISK_COLUMNS else '#437555'
                 background=blend(base,min(intensity,.64));weight='600' if name in RISK_COLUMNS else '400'
-            else:color='#9ca3af'
-        styles.append(f'background-color:{background};color:{color};font-weight:{weight};border-bottom:1px solid #e5e9ef')
+            else:color='#899174'
+        styles.append(f'background-color:{background};color:{color};font-weight:{weight};border-bottom:1px solid #DCE4DE')
     return styles
 
 
@@ -75,5 +75,5 @@ def styled_table(frame):
     numeric=set(numeric_columns(frame))
     return (frame.style.format(formatters(frame),na_rep='—')
         .apply(lambda series:cell_styles(series,series.name in numeric),axis=0)
-        .set_table_styles([{'selector':'th','props':[('background-color','#edf1f6'),('color','#4b5563'),('font-weight','600'),('padding','10px')]},
+        .set_table_styles([{'selector':'th','props':[('background-color','#FFFFFF'),('color','#3D6650'),('font-weight','600'),('padding','10px')]},
                            {'selector':'td','props':[('padding','9px 10px'),('font-variant-numeric','tabular-nums')]}]))

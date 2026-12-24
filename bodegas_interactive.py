@@ -36,6 +36,8 @@ def build_presentation(data, scope, assumptions=None, view_options=None, directo
     report_charts={'aging':json.loads(aging_figure(aging).to_json()),'costs':json.loads(cost_concentration_figure(data['categories']).to_json())}
     report_charts['concentration']=json.loads(concentration_figure(concentration['matrix']).to_json())
     report_charts['overview']=json.loads(overview_figure(monthly).to_json())
+    from app.report_charts import charts
+    report_charts.update(charts(data))
     pack = {'overview':overview, 'scope': scope, 'cutoff': data['cutoff'].strftime('%d-%m-%Y'),
         'source_url':data.get('source_url',''), 'consolidated':data.get('consolidated',False),
         'reconciliation':records(data.get('reconciliation',pd.DataFrame())),

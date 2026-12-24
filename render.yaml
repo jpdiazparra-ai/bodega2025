@@ -4,4 +4,5 @@ services:
     env: python
     plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: python3 -m streamlit run bodegas2025.py --server.port $PORT --server.address 0.0.0.0
+    startCommand: python3 bodegas2025.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz

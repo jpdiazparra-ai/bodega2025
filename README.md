@@ -26,7 +26,7 @@ Los filtros de Capex y Energía son independientes de los financieros. Los saldo
 
 La fuente financiera está definida en `consolidated_sources.py`, Capex en `capex_source.py`, Energía en `energy_source.py` y la UF oficial del SII en `app/uf.py`. No se incorporan otros documentos financieros a Dashboard.
 
-La aplicación consulta las fuentes al iniciar la primera vista y mantiene una caché de cinco minutos. **Actualizar fuentes** vuelve a leer las tres fuentes originales; la UF se consulta diariamente. Cuando una fuente falla se conserva la consulta local disponible y se informa en pantalla. La carpeta `.cache/` está excluida de Git: no se publica una copia fija de datos financieros como si fuera una fuente actualizada.
+La aplicación consulta las fuentes al iniciar la primera vista y mantiene una caché de cinco minutos. **Actualizar fuentes** vuelve a leer las tres fuentes originales solicitando revalidación de caché; la UF se consulta diariamente. El resultado distingue datos nuevos, consulta sin cambios y fallo de lectura para cada fuente, con fecha y hora. La comparación usa el contenido de las tablas, no la fecha o los bytes del archivo Excel. La pantalla incorpora inmediatamente la respuesta y mantiene el mes, la bodega y el arrendatario seleccionados en el detalle mensual. Cuando una fuente falla se conserva la consulta local disponible y se informa en pantalla. La carpeta `.cache/` está excluida de Git: no se publica una copia fija de datos financieros como si fuera una fuente actualizada.
 
 Los componentes de cálculo y sus pruebas se conservan; las antiguas pantallas Streamlit se retiraron. Git mantiene el historial de cambios, sin servir versiones anteriores de la interfaz.
 

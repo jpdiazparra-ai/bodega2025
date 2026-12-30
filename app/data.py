@@ -6,7 +6,8 @@ from pathlib import Path
 from threading import RLock
 from urllib.request import Request,urlopen
 from zoneinfo import ZoneInfo
-import json,os,time as clock
+import json,os,time as clock,hashlib
+from urllib.parse import urlsplit,urlunsplit,parse_qsl,urlencode
 import pandas as pd
 from consolidated_sources import SOURCE_URL,parse_consolidated,monthly_summary
 from bodegas_sources import workbook_url
@@ -29,8 +30,20 @@ def records(frame):
         if out[c].dtype==object:out[c]=out[c].map(lambda v:v.strftime('%H:%M') if isinstance(v,time) else v)
     return json.loads(out.to_json(orient='records',date_format='iso',force_ascii=False))
 
+def content_revision(value):
+    def encode(item):
+        if isinstance(item,pd.DataFrame):return records(item)
+        if isinstance(item,dict):return {key:encode(v) for key,v in item.items()}
+        if isinstance(item,list):return [encode(v) for v in item]
+        return item
+    serialized=json.dumps(encode(value),ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
+    return hashlib.sha256(serialized.encode()).hexdigest()[:16]
+
 def read_url(url):
-    with urlopen(Request(url,headers={'User-Agent':'Balmaceda/1.0'}),timeout=40) as response:return response.read()
+    parts=urlsplit(url)
+    if parts.hostname=='docs.google.com':
+        query=dict(parse_qsl(parts.query));query['_balmaceda_refresh']=str(clock.time_ns());url=urlunsplit(parts._replace(query=urlencode(query)))
+    with urlopen(Request(url,headers={'User-Agent':'Balmaceda/1.0','Cache-Control':'no-cache, no-store, max-age=0','Pragma':'no-cache'}),timeout=40) as response:return response.read()
 
 class DataStore:
     def __init__(self,cache_dir=None,ttl=300,fetch=read_url,now=None,uf_loader=load_uf):
@@ -69,12 +82,15 @@ class DataStore:
                 for key,future in futures.items():
                     try:
                         value,raw=future.result()
+                        previous=self.tables if key=='financial' else getattr(self,key)
+                        revision=content_revision(value);changed=previous is None or content_revision(previous)!=revision
                         if key=='financial':self.tables=value
                         else:setattr(self,key,value)
-                        self._save(names[key],raw);self.meta[key]={'captured':captured,'stale':False}
-                    except Exception:
-                        self.warnings.append({'source':key,'message':LABELS[key]+': no se pudo releer la fuente. Se conserva la última consulta disponible.'})
-                        self.meta.setdefault(key,{})['stale']=True
+                        self._save(names[key],raw);self.meta[key]={'captured':captured,'checked':captured,'stale':False,'revision':revision,'status':'updated' if changed else 'unchanged'}
+                    except Exception as error:
+                        reason=str(error) if isinstance(error,ValueError) else 'No se pudo completar la descarga.'
+                        self.warnings.append({'source':key,'message':LABELS[key]+': se conserva la última consulta disponible. '+reason})
+                        self.meta.setdefault(key,{}).update({'stale':True,'checked':captured,'status':'failed'})
             if self.tables is None:raise DataUnavailable('No se pudo consultar el documento consolidado y no hay una copia local disponible.')
             years=self._years()
             last_uf=self.meta.get('uf',{}).get('captured','')

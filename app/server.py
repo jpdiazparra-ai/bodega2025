@@ -66,7 +66,7 @@ def make_handler(store,root=ROOT):
             origin=self.headers.get('Origin')
             if origin and urlsplit(origin).netloc!=self.headers.get('Host'):return self.error('Origen no permitido.',403)
             try:
-                data=store.refresh();return self.send(json_bytes({'ok':True,'warnings':data['warnings']}),content_type='application/json; charset=utf-8')
+                data=store.refresh();return self.send(json_bytes({'ok':True,'warnings':data['warnings'],'sources':data['sources'],'data':data}),content_type='application/json; charset=utf-8')
             except DataUnavailable as ex:return self.error(str(ex),503)
     return Handler
 

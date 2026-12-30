@@ -17,6 +17,7 @@ from bodegas_dashboard2027 import analyze
 from dashboard_questions import board_model,board_export_rows
 from rental_spaces import RENTAL_SPACES
 from .uf import load_uf
+from .energy_corrections import apply_energy_correction
 TZ=ZoneInfo('America/Santiago')
 LABELS={'financial':'Documento consolidado','capex':'Inversión · Capex','energy':'Consumos energéticos','uf':'UF oficial SII'}
 
@@ -95,6 +96,7 @@ class DataStore:
         capex_data={'source':CAPEX_SOURCE_URL,'captured':self.meta.get('capex',{}).get('captured','')[:10],'records':records(capex) if capex is not None else []}
         energy_data={'source':ENERGY_SOURCE_URL,'captured':self.meta.get('energy',{}).get('captured','')[:10],'sheets':{},'sheet_order':list(self.energy or {})}
         for month,sections in (self.energy or {}).items():energy_data['sheets'][month]={key:{'columns':list(frame.columns),'rows':records(frame)} for key,frame in sections.items()}
+        energy_data=apply_energy_correction(energy_data)
         captured=self.meta.get('financial',{}).get('captured','')
         uf=self.uf or {'monthly':{},'reference':{'date':None,'value':None,'source':f'https://www.sii.cl/valores_y_fechas/uf/uf{self.now().year}.htm'},'sources':[]}
         payload={'years':years,'monthly':monthly,'charges':records(self.tables['Cargos']),'expenses':records(self.tables['Egresos']),'cash':records(self.tables['caja']),'source':SOURCE_URL,'snapshot':captured[:10],'cutoff':self.now().date().isoformat(),'areas':AREA_M2,'capex':capex_data,'energy':energy_data,'uf':uf,'sources':self.meta,'warnings':self.warnings,'questions':self.questions(years,list(range(1,13)),None)}

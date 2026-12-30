@@ -3,6 +3,7 @@ from io import BytesIO
 from pathlib import Path
 from xml.sax.saxutils import escape
 import math,reportlab
+from .energy_corrections import active_corrections
 from reportlab.graphics.shapes import Drawing,Rect,Line,Circle,String,PolyLine
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4,landscape
@@ -44,7 +45,11 @@ def selection(data,months,space):
  averages=[{'Concepto':c,'Monto $':sum(bills[c])/len(bills[c]) if bills[c] else None} for c in concepts]
  return {'months':months,'space':space,'liquidacion':liq,'inputs':inputs,'detail':detail,'meters':meters,'boleta':averages,'total':amount(detail,'TOTAL c/IVA $'),'net':amount(detail,'TOTAL NETO $'),'iva':amount(detail,'IVA'),'kwh':amount(detail,'kWh')}
 def build_energy_pdf(data,months,space):
- s=selection(data,months,space);buf=BytesIO();doc=SimpleDocTemplate(buf,pagesize=landscape(A4),leftMargin=35,rightMargin=35,topMargin=34,bottomMargin=32,title='Energía · Liquidación por bodega',author='Bodegas Balmaceda')
+ s=selection(data,months,space)
+ if space!='Todas':
+  from .energy_statement import build_space_pdf
+  return build_space_pdf(data,s)
+ buf=BytesIO();doc=SimpleDocTemplate(buf,pagesize=landscape(A4),leftMargin=35,rightMargin=35,topMargin=34,bottomMargin=32,title='Energía · Liquidación por bodega',author='Bodegas Balmaceda')
  ink=colors.HexColor('#1d1d1f');muted=colors.HexColor('#86868b');blue=colors.HexColor('#0071e3');line=colors.HexColor('#e9e9ed');surface=colors.HexColor('#f5f5f7')
  styles={
   'title':ParagraphStyle('title',fontName='Balmaceda-Bold',fontSize=25,leading=29,textColor=ink,spaceAfter=9),
@@ -103,10 +108,11 @@ def build_energy_pdf(data,months,space):
    drawing.add(Rect(offset,legend_y,6,6,fillColor=colors.HexColor(color),strokeColor=None));drawing.add(String(offset+10,legend_y+.2,label,fontName='Balmaceda',fontSize=6.8,fillColor=muted));offset+=max(76,pdfmetrics.stringWidth(label,'Balmaceda',6.8)+28)
   return drawing
  story.extend([para('BALMACEDA  /  CONSUMOS ENERGÉTICOS'),para('Energía, con claridad.','title'),para('Liquidación eléctrica por bodega · '+', '.join(s['months'])+' · '+s['space'])])
+ if active_corrections(data,s['months']):story.append(para('ENE-2027 incluye lecturas corregidas según tabla y autorización del usuario del 30-12-2026. Reparto recalculado con las fórmulas del archivo; demás períodos sin cambios.'))
  kpis=[('TOTAL CON IVA',clp(s['total'])),('CONSUMO',number(s['kwh'])+' kWh'),('TOTAL NETO',clp(s['net'])),('IVA PUBLICADO',clp(s['iva']))]
  cards=Table([[Paragraph('<font color="#86868b" size="7">'+label+'</font><br/><font color="#1d1d1f" size="18">'+value+'</font>',ParagraphStyle('kpi',fontName='Balmaceda',leading=26)) for label,value in kpis]],colWidths=[doc.width/4]*4)
  cards.setStyle(TableStyle([('VALIGN',(0,0),(-1,-1),'TOP'),('BOTTOMPADDING',(0,0),(-1,-1),15),('LINEBELOW',(0,0),(-1,0),.5,line)]));story.extend([cards,Spacer(1,19)])
- section('La distribución de los costos.','Barras: cargos netos. Línea: total con IVA. Misma escala CLP; datos originales sin recalcular.')
+ section('La distribución de los costos.','Barras: cargos netos. Línea: total con IVA. Misma escala CLP; se aplica la corrección de enero si está indicada en el resumen.')
  story.append(chart(s['detail'],'Bodega' if len(s['months'])==1 else 'Mes',height=225));story.append(para('Los indicadores excluyen las filas TOTAL para evitar duplicar importes. La selección se aplica al detalle por bodega; la boleta CGE es general.'))
  story.append(PageBreak());section('Los parámetros y la boleta.','Se conservan las condiciones del archivo original y el promedio por concepto de los meses seleccionados.')
  # Group identical parameter values across selected months without losing a changed value.

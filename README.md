@@ -13,7 +13,7 @@ Abrir http://localhost:8502. En un servidor, configurar `PORT` o ejecutar `pytho
 
 ## Información y controles
 
-- **Overview:** puente de ingresos a resultado, caja efectiva, próximos vencimientos y prioridades.
+- **Overview:** composición de ingresos, gastos y resultado sin KPI duplicados, caja efectiva, próximos vencimientos y prioridades.
 - **Panorama:** medianas mensuales, déficit, mapa de resultado/margen/cobertura y dispersión por ejercicio.
 - **Cobranza:** deuda exigible separada del presupuesto futuro y detalle mensual para cada arrendatario, sin descarga en ese detalle.
 - **Gastos, simulación, canon y directorio:** filtros financieros comunes, escenarios identificados, CLP/m² y UF/m², y preguntas con respuestas calculadas para la selección.
@@ -37,3 +37,11 @@ python3 -m unittest discover -v
 ```
 
 `/healthz` comprueba que el servicio está activo. Los reportes eléctricos y la presentación interactiva usan las mismas fuentes y filtros del análisis.
+
+## Corrección autorizada de Energía · ENE-2027
+
+El 30-12-2026 el usuario confirmó la tabla adjunta como corrección de enero: E-1 529, E-2 114, E-3 324, E-4 188, E-5 351, E-6 258 y E-7 315 kWh (2.079 kWh en total). `app/energy_corrections.py` aplica estas lecturas únicamente sobre el payload de ENE-2027 y recalcula los cargos con las fórmulas verificadas del libro: reparto de energía por consumo, punta por consumo post-18, reactiva entre cargas inductivas, cargos fijos mitad uniforme y mitad por consumo, intereses a responsables con atraso e IVA del 19%. El archivo publicado descargado y su caché se conservan intactos.
+
+La pantalla, los indicadores grupales, los cuadros de respaldo y el PDF comparten esta misma corrección y muestran su procedencia. Totales con IVA: E-1 $142.684; E-2 $47.714; E-3 $133.942; E-4 $90.513; E-5 $142.563; E-6 $169.018; E-7 $131.068. Se conserva la precisión completa y el total mensual de $857.503,29; las sumas de importes redondeados pueden diferir en $1.
+
+La corrección se retira cuando la publicación incorpora las lecturas y los cargos correspondientes. Si la fuente cambia a lecturas distintas, o cambia la boleta, el horario o los responsables, se conservan sus datos nuevos y se indica que requiere revisión en lugar de sobrescribirlos. Los otros meses y el análisis financiero no se modifican.

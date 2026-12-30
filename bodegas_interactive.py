@@ -1,5 +1,7 @@
 """Presentación HTML autónoma: datos filtrados, gráficos y escenarios sin conexión."""
 import json
+from html import escape
+from financial_source import SOURCE_URL
 import pandas as pd
 from pathlib import Path
 from plotly.offline import get_plotlyjs
@@ -53,4 +55,4 @@ def build_presentation(data, scope, assumptions=None, view_options=None, directo
     pack['tables']['Directorio']=director_questions or []
     payload=json.dumps(pack,ensure_ascii=False,allow_nan=False).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
     template=Path(__file__).with_name('bodegas_presentation.html').read_text()
-    return template.replace('/*__PLOTLY__*/',get_plotlyjs()).replace('/*__DATA__*/',payload)
+    return template.replace('/*__PLOTLY__*/',get_plotlyjs()).replace('/*__DATA__*/',payload).replace('__SOURCE_URL__',escape(data.get('source_url') or SOURCE_URL,quote=True))

@@ -5,7 +5,7 @@ import re
 import pandas as pd
 from bodegas_sources import COMPONENTS, BASE_COLUMNS, REQUIRED, workbook_url, clp
 
-SOURCE_URL='https://docs.google.com/spreadsheets/d/e/2PACX-1vRUlp_Ln7kok_FHAFCvQnWeQodtWFjMEgDOE_8iVr48e5BQPICRFDRkFklGM8ynUA/pub?output=csv'
+from financial_source import SOURCE_URL
 
 
 def read_table(raw, required):

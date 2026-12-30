@@ -56,6 +56,8 @@ class DataStore:
         try:self.meta=json.loads((self.cache_dir/'sources.json').read_text())
         except (OSError,ValueError):self.meta={}
         for key,name,parser in [('financial','financial.xlsx',lambda raw:parse_consolidated(BytesIO(raw))),('capex','capex.csv',lambda raw:parse_capex(pd.read_csv(BytesIO(raw)))),('energy','energy.xlsx',parse_energy)]:
+            # Una caché de otro documento nunca representa la fuente vigente.
+            if key=='financial' and self.meta.get(key,{}).get('source_url')!=SOURCE_URL:continue
             try:
                 raw=(self.cache_dir/name).read_bytes();value=parser(raw)
                 if key=='financial':self.tables=value
@@ -87,6 +89,7 @@ class DataStore:
                         if key=='financial':self.tables=value
                         else:setattr(self,key,value)
                         self._save(names[key],raw);self.meta[key]={'captured':captured,'checked':captured,'stale':False,'revision':revision,'status':'updated' if changed else 'unchanged'}
+                        if key=='financial':self.meta[key]['source_url']=SOURCE_URL
                     except Exception as error:
                         reason=str(error) if isinstance(error,ValueError) else 'No se pudo completar la descarga.'
                         self.warnings.append({'source':key,'message':LABELS[key]+': se conserva la última consulta disponible. '+reason})

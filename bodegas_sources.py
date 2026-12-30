@@ -6,7 +6,7 @@ import numbers
 import re
 import pandas as pd
 
-SOURCE_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSZ6Epf4NI6N1cBM1qeXvrGl3dzYa2DX_pl2mN3JGGL6KY6nK3-Rkon514VKDfrQg/pub?output=csv'
+from financial_source import SOURCE_URL
 SOURCE_NAME = 'Presupuesto y caja 2027+'
 COMPONENTS = ['Canon', 'Gasto común', 'Electricidad', 'Seguridad', 'Otros']
 BASE_COLUMNS = ['Fecha', 'Mes', 'Año', 'Esp', 'Responsable', 'Monto', 'Obs', 'CC1', 'Sit', 'CC', 'FECHA CONTABLE', 'Mes CONTABLE', 'AÑO CONTABLE', 'Fuente', 'Referencia']

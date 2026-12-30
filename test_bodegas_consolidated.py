@@ -56,6 +56,8 @@ class ConsolidatedTests(unittest.TestCase):
         data=analyze(self.workbook(),None)
         html=build_presentation(data,'2024, 2027')
         self.assertIn(SOURCE_URL,html)
+        self.assertIn('href="'+SOURCE_URL+'"',html)
+        self.assertNotIn('2PACX-1vRUlp_',html)
         self.assertNotIn('2PACX-1vSuoX_',html)
         self.assertNotIn('2PACX-1vSZ6',html)
         self.assertIn('Conciliación histórica',html)
